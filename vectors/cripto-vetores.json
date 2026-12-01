@@ -1,0 +1,488 @@
+{
+  "descricao": "Vetores do formato docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md (versão 1). Gerado por reference/gerar-vetores.mjs. Tudo em hexadecimal.",
+  "entradas": {
+    "mestraHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "keyId": 1,
+    "chaveArquivoHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "nonceBaseHex": "a0a1a2a3a4a5a6a7",
+    "nonceEnvelopeHex": "b0b1b2b3b4b5b6b7b8b9babb",
+    "nonceMetaHex": "c0c1c2c3c4c5c6c7c8c9cacb"
+  },
+  "subchaves": {
+    "envelope": "016e3ce75dd19084ae3b114a116545d489823346e8c278f12adf4bd82b6e5cee",
+    "meta": "87b55259d2be6edb860bc1236a6b3d8417217e6fe0f132e3b30f9a486c4edc11",
+    "dedup": "c266c1cd730eedb8aaf2a63437dac017bd1463169e247659b7af9440bc41e09d"
+  },
+  "objetos": [
+    {
+      "nome": "texto_um_bloco_4MiB",
+      "log2": 22,
+      "tipo": 0,
+      "planoHex": "46656c6b7520436c6f75643a206f6cc3a12c20636f66726521",
+      "tamanhoPlano": 25,
+      "cabecalhoHex": "595445430100160000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d366174f24f80382a989eb7c21374a26720",
+      "tamanhoObjeto": 121,
+      "sha256Objeto": "74837cb482503dab34242b25edbd49688e3a39572097f0e7bcc6b89302d86398",
+      "objetoHex": "595445430100160000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d366174f24f80382a989eb7c21374a26720ae8d6a5ff4e52643ff046f9cfe3f3cf37cf2ec55c08eeeacf2885a35bf8c919cb8279626e15d3a4678"
+    },
+    {
+      "nome": "vazio",
+      "log2": 22,
+      "tipo": 0,
+      "planoHex": "",
+      "tamanhoPlano": 0,
+      "cabecalhoHex": "595445430100160000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d366174f24f80382a989eb7c21374a26720",
+      "tamanhoObjeto": 96,
+      "sha256Objeto": "f859bdb04df866ecdedc6d7eafe2cb936af2e1a17374e3a0df866488123b34b1",
+      "objetoHex": "595445430100160000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d366174f24f80382a989eb7c21374a267207df9d31d32d42cab1832a0979f3ec511"
+    },
+    {
+      "nome": "blocos_de_64_bytes_tres_blocos_ultimo_curto",
+      "log2": 6,
+      "tipo": 0,
+      "planoHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283848586878889",
+      "tamanhoPlano": 138,
+      "cabecalhoHex": "595445430100060000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d369eec931f310836883d47b5681b2b81c3",
+      "tamanhoObjeto": 266,
+      "sha256Objeto": "62a243f424f00b561109226da21a0fa06b13a62b1de1b543a71689fbc24fa30c",
+      "objetoHex": "595445430100060000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d369eec931f310836883d47b5681b2b81c3e8e9043785c06328987801add25d5e3fcdcfde25bbfd8adecb4fb974f3e25b7971d2a10e54c00691278d2b2d13ce993dc56c4fd08ed1318a608f8dcabe3524dd0afaf5e532c49138ae3d6a99e7826ffaa55132eb9fd3316a54cb60ceb3b39e8834d76341082863a3376954456c8758f105bf58e1ad1d941edf962c1f5df0fe8b290c0e1cff7f9a4c846bbfd1521661a0bc646926d2af319ef919901e728a0618e7b1ecb81656caed8fced9e54674d9b807789d8629255f952257"
+    },
+    {
+      "nome": "blocos_de_64_bytes_multiplo_exato",
+      "log2": 6,
+      "tipo": 0,
+      "planoHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+      "tamanhoPlano": 128,
+      "cabecalhoHex": "595445430100060000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d369eec931f310836883d47b5681b2b81c3",
+      "tamanhoObjeto": 240,
+      "sha256Objeto": "bcae85fc756978388a6eb58b3edd6d01a8ca5c606a52c7cdf23f3e6859361b3b",
+      "objetoHex": "595445430100060000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d369eec931f310836883d47b5681b2b81c3e8e9043785c06328987801add25d5e3fcdcfde25bbfd8adecb4fb974f3e25b7971d2a10e54c00691278d2b2d13ce993dc56c4fd08ed1318a608f8dcabe3524dd0afaf5e532c49138ae3d6a99e7826ffaa55132eb9fd3316a54cb60ceb3b39e8834d76341082863a3376954456c8758f105bf58e1ad1d941edf962c1f5df0fe8b290c0e1cff7f9a4c846bbfd1521661a0ac800d314b829308405b6951cd4c0bca"
+    },
+    {
+      "nome": "miniatura_um_bloco",
+      "log2": 22,
+      "tipo": 1,
+      "planoHex": "46656c6b7520436c6f75643a206f6cc3a12c20636f66726521",
+      "tamanhoPlano": 25,
+      "cabecalhoHex": "595445430101160000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d364af2e7449339eb92a1b0b5a58c3c0919",
+      "tamanhoObjeto": 121,
+      "sha256Objeto": "c490205f5c42fc13cb925396f2ec6744320d5bc43846991fe206427d6f240337",
+      "objetoHex": "595445430101160000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d364af2e7449339eb92a1b0b5a58c3c0919ae8d6a5ff4e52643ff046f9cfe3f3cf37cf2ec55c08eeeacf268bb84579fb40309631e9fcad71a6320"
+    },
+    {
+      "nome": "quatro_MiB_exatos",
+      "log2": 22,
+      "tipo": 0,
+      "tamanhoPlano": 4194304,
+      "cabecalhoHex": "595445430100160000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d366174f24f80382a989eb7c21374a26720",
+      "tamanhoObjeto": 4194400,
+      "sha256Objeto": "473086c5d08bfb3dcfbc6639943e0a6db5bdbeeaa6f4351f7fe78d60dac1beb7",
+      "observacao": "bloco cheio e único: é o final (final=1)"
+    },
+    {
+      "nome": "quatro_MiB_mais_dez_dois_blocos",
+      "log2": 22,
+      "tipo": 0,
+      "tamanhoPlano": 4194314,
+      "cabecalhoHex": "595445430100160000000001a0a1a2a3a4a5a6a7b0b1b2b3b4b5b6b7b8b9babb20d08618e2dab5371946985ec76d2b28a9752c45c32f0c77f2f0d42637364d366174f24f80382a989eb7c21374a26720",
+      "tamanhoObjeto": 4194426,
+      "sha256Objeto": "f7cbb089844b5b9b6fd4d2345dffbf0c61569d858b060e692dd750a57246cb6e",
+      "observacao": "o primeiro bloco tem final=0 e o segundo final=1"
+    }
+  ],
+  "padraoDoPlano": "plano[i] = i mod 251 (só nos casos sem planoHex)",
+  "meta": {
+    "json": "{\"v\":1,\"nome\":\"IMG_0001.HEIC\",\"data\":\"2026-11-26T10:00:00.000Z\",\"tipo\":\"foto\",\"mime\":\"image/heic\",\"largura\":4032,\"altura\":3024,\"duracaoMs\":null,\"tamanhoOriginal\":2048000,\"origem\":\"galeria\"}",
+    "blobHex": "0100000001c0c1c2c3c4c5c6c7c8c9cacb9af533e6c240be7309801ac84dfed1883b469e0489524f5cbabc12445e7ce794c00597e6549f9a6abbe823c2f3805768869bbee17d3f26485281e023928c504f6bbcd504fd8015aea350417b1448152440fe2d4204c9a70471705aaf9a6cfcbac5c33b7ffc13feaf9d64e62f7dced48b5d4ee2b7d4e542462b5ce368a0fa5d630c37f4baad571fbf58372b5ea1393cf4829b10ecdc6cb0afafa796ea61dd0d611c05634d7fbd500357a560488178f791b11b6ab5638c0d36f63a5ebcb53827b977c3802e72e019ec4e22f100c4",
+    "blobBase64": "AQAAAAHAwcLDxMXGx8jJysua9TPmwkC+cwmAGshN/tGIO0aeBIlST1y6vBJEXnznlMAFl+ZUn5pqu+gjwvOAV2iGm77hfT8mSFKB4COSjFBPa7zVBP2AFa6jUEF7FEgVJED+LUIEyacEcXBar5ps/LrFwzt//BP+r51k5i99ztSLXU7it9TlQkYrXONooPpdYww39LqtVx+/WDcrXqE5PPSCmxDs3Gywr6+nluph3Q1hHAVjTX+9UANXpWBIgXj3kbEbarVjjA029jpevLU4J7l3w4AucuAZ7E4i8QDE"
+  },
+  "hashConta": {
+    "planoHex": "636f6e7465c3ba646f20646f206f726967696e616c",
+    "hmacHex": "934267850f951be54e828e13ac567a863d6645626cf01e9c4bd3b513c70808fa"
+  },
+  "kit": {
+    "en": [
+      "abandon",
+      "amount",
+      "liar",
+      "amount",
+      "expire",
+      "adjust",
+      "cage",
+      "candy",
+      "arch",
+      "gather",
+      "drum",
+      "bullet",
+      "absurd",
+      "math",
+      "era",
+      "live",
+      "bid",
+      "rhythm",
+      "alien",
+      "crouch",
+      "range",
+      "attend",
+      "journey",
+      "unaware"
+    ],
+    "pt": [
+      "abacate",
+      "afivelar",
+      "inativo",
+      "afivelar",
+      "donzela",
+      "achatar",
+      "barulho",
+      "beber",
+      "albergue",
+      "exalar",
+      "cuidado",
+      "baioneta",
+      "abotoar",
+      "joia",
+      "dever",
+      "informal",
+      "argola",
+      "peneira",
+      "aditivo",
+      "celebrar",
+      "ouvido",
+      "amarelo",
+      "gritaria",
+      "toalha"
+    ]
+  },
+  "recuperacao": {
+    "descricao": "Chave reserva (32 símbolos: S de 17 bytes + 3 de conferência) e embrulho YTRK v1 de 84 bytes. KEK = HKDF-SHA256(S, 'ytem/cripto/v1', 'ytem/v1/recuperacao/kek' || 00 || user_id || id_chave). AAD = bytes 0-35 || user_id.",
+    "alfabeto": "23456789ABCDEFGHJKLMNPQRSTUVWXYZ",
+    "entradas": {
+      "userId": "00000000-0000-4000-8000-000000000001",
+      "idChaveHex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+      "nonceHex": "303132333435363738393a3b",
+      "mestraHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    "chaves": [
+      {
+        "sHex": "000102030405060708090a0b0c0d0e0f10",
+        "conferenciaHex": "37d171",
+        "chave": "222J-62S6-2N52-G42B-3A7J-S5AG-3WA5-HNDK",
+        "kekHex": "bc88e5c2eefdab2282dedb4cababa0b19156c3fe790b004560079224a96a26e6"
+      },
+      {
+        "sHex": "ffffffffffffffffffffffffffffffffff",
+        "conferenciaHex": "5fde6e",
+        "chave": "ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZP-ZRMG",
+        "kekHex": "0163afeb4f989ba85912811f4aa77e02bca515f1576a4c18e0d3ae4d44a2f2d5"
+      },
+      {
+        "sHex": "8f3a1c5e7b9d204681acef13572468bd9e",
+        "conferenciaHex": "84bf00",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "kekHex": "37c9344c14579efe9777dfb536f0d6eb336f156703462a9f324a00483402dab8"
+      }
+    ],
+    "embrulho": {
+      "sHex": "000102030405060708090a0b0c0d0e0f10",
+      "hex": "5954524b01010000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c23"
+    },
+    "leitura": [
+      {
+        "texto": "kwx3-srmv-mnj6-f2fe-xwbp-gb5a-rqha-bhs2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2"
+      },
+      {
+        "texto": "KWX - 3SR - MVM - NJ6 - F2F - EXW - BPG - B5A - RQH - ABH - S2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2"
+      },
+      {
+        "texto": "KWX3\nSRMV\nMNJ6\nF2FE\nXWBP\nGB5A\nRQHA\nBHS2\n",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2"
+      },
+      {
+        "texto": " KWX3.SRMV.MNJ6.F2FE.XWBP.GB5A.RQHA.BHS2 ",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2"
+      }
+    ],
+    "conserto": [
+      {
+        "texto": "KXX3SRMVMNJ6F2FEXWBPGB5ARQHABHS2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "grupo": 1
+      },
+      {
+        "texto": "KWX3SSMVMNJ6F2FEXWBPGB5ARQHABHS2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "grupo": 2
+      },
+      {
+        "texto": "KWX3SRMVMPJ6F2FEXWBPGB5ARQHABHS2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "grupo": 3
+      },
+      {
+        "texto": "KWX3SRMVMNJ6F3FEXWBPGB5ARQHABHS2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "grupo": 4
+      },
+      {
+        "texto": "KWX3SRMVMNJ6F2FEXXBPGB5ARQHABHS2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "grupo": 5
+      },
+      {
+        "texto": "KWX3SRMVMNJ6F2FEXWBPGC5ARQHABHS2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "grupo": 6
+      },
+      {
+        "texto": "KWX3SRMVMNJ6F2FEXWBPGB5ARRHABHS2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "grupo": 7
+      },
+      {
+        "texto": "KWX3SRMVMNJ6F2FEXWBPGB5ARQHABJS2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "grupo": 8
+      },
+      {
+        "texto": "KWX3SRMVMJN6F2FEXWBPGB5ARQHABHS2",
+        "chave": "KWX3-SRMV-MNJ6-F2FE-XWBP-GB5A-RQHA-BHS2",
+        "grupo": 3,
+        "observacao": "dois vizinhos invertidos"
+      }
+    ],
+    "recusa": [
+      {
+        "texto": "KWX30RMVMNJ6F2FEXWBPGB5ARQHABHS2",
+        "codigo": "chave_caractere",
+        "grupo": 2
+      },
+      {
+        "texto": "KWX3SRMVMNJ6FOFEXWBPGB5ARQHABHS2",
+        "codigo": "chave_caractere",
+        "grupo": 4
+      },
+      {
+        "texto": "KWX3SRMVMNJ6F2FEXWBPGB1ARQHABHS2",
+        "codigo": "chave_caractere",
+        "grupo": 6
+      },
+      {
+        "texto": "KWX3SRMVMNJ6F2FEXWBPGB5ARQHABHSI",
+        "codigo": "chave_caractere",
+        "grupo": 8
+      },
+      {
+        "texto": "KWX3SRMVMNJ6F2FEXWBPGB5ARQHABHS",
+        "codigo": "chave_tamanho",
+        "faltam": 1
+      },
+      {
+        "texto": "KWX3SRMVMNJ6F2FEXWBPGB5ARQHABHS22",
+        "codigo": "chave_tamanho",
+        "sobram": 1
+      }
+    ],
+    "negativos": [
+      {
+        "nome": "outra_conta",
+        "hex": "5954524b01010000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c23",
+        "userId": "00000000-0000-4000-8000-000000000002",
+        "codigo": "chave_errada"
+      },
+      {
+        "nome": "id_chave_trocado_no_cabecalho",
+        "hex": "5954524b01010000a1a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c23",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "chave_errada"
+      },
+      {
+        "nome": "bit_no_nonce",
+        "hex": "5954524b01010000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf313132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c23",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "chave_errada"
+      },
+      {
+        "nome": "bit_na_tag",
+        "hex": "5954524b01010000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c22",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "chave_errada"
+      },
+      {
+        "nome": "bit_no_texto",
+        "hex": "5954524b01010000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349e8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c23",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "chave_errada"
+      },
+      {
+        "nome": "versao_02",
+        "hex": "5954524b02010000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c23",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "versao"
+      },
+      {
+        "nome": "algoritmo_02",
+        "hex": "5954524b01020000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c23",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "versao"
+      },
+      {
+        "nome": "magia_errada",
+        "hex": "5854524b01010000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c23",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "magia"
+      },
+      {
+        "nome": "reservado_nao_zero",
+        "hex": "5954524b01010001a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c23",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "corrompido"
+      },
+      {
+        "nome": "83_bytes",
+        "hex": "5954524b01010000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "corrompido"
+      },
+      {
+        "nome": "85_bytes",
+        "hex": "5954524b01010000a0a1a2a3a4a5a6a7a8a9aaabacadaeaf303132333435363738393a3b5766fa349f8afd89ab7e6c493b6a94f11ca5e50b608d5e687a3886cd6086ea19882fcb2c33c38578794f51c9c5158c2300",
+        "userId": "00000000-0000-4000-8000-000000000001",
+        "codigo": "corrompido"
+      }
+    ]
+  },
+  "selo": {
+    "descricao": "YTEC versão 2: par de selo derivado da mestra, compromisso, selagem HPKE com efêmera fixa, objetos inteiros, meta selada e negativos. Gerado por reference/gerar-vetores-selo.mjs.",
+    "entradas": {
+      "userId": "11111111-2222-4333-8444-555555555555",
+      "chaveArquivoHex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "nonceBaseHex": "d0d1d2d3d4d5d6d7",
+      "skEHex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+      "skE2Hex": "909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeaf"
+    },
+    "pares": {
+      "1": {
+        "sk": "193d72aa66d2b810cbe038668319c6d2028c118ba47b723d061447a0b5d003b6",
+        "pk": "1f23fcee697b6ad73815d4c2ae4d74b9ee21ca18f82dcff452bfcb8af52ef943",
+        "compromisso": "ce7dfdad974298d4270a9c14f9c32f4c2be3d2fa65386217bfe63478f2833966"
+      },
+      "2": {
+        "sk": "925281a4fea80ed34bb93f1108602f199d49fb1c86dce859c4cea9c69dae76c8",
+        "pk": "6e4353cdcddabc5e29b109bc8eda8a1e6f123061a9195f0e2c159e0a6ea17d3b",
+        "compromisso": "74c89fe6f4323d26c093a25ca2d766ec1a609646b5690d87956fb418de880692"
+      }
+    },
+    "selagem": {
+      "pkHex": "1f23fcee697b6ad73815d4c2ae4d74b9ee21ca18f82dcff452bfcb8af52ef943",
+      "infoUtf8": "ytem/v2/selo/arquivo",
+      "aadUtf8": "aad de teste",
+      "claroHex": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "skEHex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+      "encHex": "493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d",
+      "cifradoHex": "3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572799a717ac89f0421a2b163ca2e4573b9"
+    },
+    "objetos": [
+      {
+        "nome": "v2_vazio",
+        "log2": 6,
+        "tamanhoPlano": 0,
+        "planoHex": "",
+        "cabecalhoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8",
+        "tamanhoObjeto": 116,
+        "sha256Objeto": "9e9e863bccd30d6ac475db826ebd14ba8bbaa349a4165d2a76b5d8fe2138ec58",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e83b71f148d959581c4574bd47d1ea106f"
+      },
+      {
+        "nome": "v2_um_byte",
+        "log2": 6,
+        "tamanhoPlano": 1,
+        "planoHex": "7a",
+        "cabecalhoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8",
+        "tamanhoObjeto": 117,
+        "sha256Objeto": "23ba39395d543b0ba6091dd84180bfaaa57a8ddbba79b424bbd61e81277703a2",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8eb3263a9799076ada3235b06833cb35150"
+      },
+      {
+        "nome": "v2_64_exatos",
+        "log2": 6,
+        "tamanhoPlano": 64,
+        "planoHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "cabecalhoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8",
+        "tamanhoObjeto": 180,
+        "sha256Objeto": "cf9e0b82c2c351630ceb6704cb0692c85f2bb3ec7b84989fd6d56e78a6754081",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8915620268bb44f5c73df7ddce4e27d09ed38969e39ed3232c8ef8229ce509c5053a294f7067f8eee852a6ec88a96598d3fb98751d241230eaf62a59493798cbef7350d4e5718c1af4911d56c39535b11"
+      },
+      {
+        "nome": "v2_65",
+        "log2": 6,
+        "tamanhoPlano": 65,
+        "planoHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+        "cabecalhoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8",
+        "tamanhoObjeto": 197,
+        "sha256Objeto": "970a4b045147a1225aedbc355684cd2eb676d225dbb3abebd93e8eff29d1a4de",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8915620268bb44f5c73df7ddce4e27d09ed38969e39ed3232c8ef8229ce509c5053a294f7067f8eee852a6ec88a96598d3fb98751d241230eaf62a59493798cbed6b6a1d9b3588a1f8b4e1b3ec8a01e5e2d81562b667c174d5fb705b3550fc2ccce"
+      },
+      {
+        "nome": "v2_tres_blocos",
+        "log2": 6,
+        "tamanhoPlano": 138,
+        "planoHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283848586878889",
+        "cabecalhoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8",
+        "tamanhoObjeto": 286,
+        "sha256Objeto": "83016d0a9e84539541b70dd7a9ebc75cffe59b8eb5b4fb0415f2b1178c58f169",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8915620268bb44f5c73df7ddce4e27d09ed38969e39ed3232c8ef8229ce509c5053a294f7067f8eee852a6ec88a96598d3fb98751d241230eaf62a59493798cbed6b6a1d9b3588a1f8b4e1b3ec8a01e5e2d74419183c50af260624225665f0d15d220995b17de6bb9993ed0a6c35f071288e436c74db87cc04913b927ac9e3ae028b4570b102b3b8ada15d97cc3d66b930eee090f30ed184bdf1dac687a78b51ee83c0346fc5b309144dbbcf64d675833eab5435d1a603f881ced"
+      }
+    ],
+    "meta": {
+      "json": "{\"v\":1,\"nome\":\"IMG_0002.HEIC\",\"data\":\"2026-11-27T09:00:00.000Z\",\"tipo\":\"foto\",\"mime\":\"image/heic\",\"largura\":null,\"altura\":null,\"duracaoMs\":null,\"tamanhoOriginal\":2048,\"origem\":\"arquivos\",\"caminhoRelativo\":\"Fotos/2026\",\"sha256Original\":\"abababababababababababababababababababababababababababababababab\"}",
+      "keyId": 1,
+      "skE2Hex": "909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+      "blobHex": "02000000019fd7ad6dcff4298dd3f96d5b1b2af910a0535b1488d7f8fabb349a982880b615cbf9d9f64722940b36a543e5488f62adad8ba716ff7d84a125f9095bfc9a06ce422c55205ea836c197c3014a86c853504d7fd12a30450e6712ea9b4519113d6dd7063fc1009eef167fe124752a9e36f82c98728277faf0ad9bb608802e6f170aaae7f401458875476e633830606c54f4290a58015937da33dddec76996972a458be7034a06d5db90b0c6dd3d8a47e650ae118678fc01c4d0a9bbb6a83f57346c7e55cc839dfee1c64e6304485b69ad51570082cd24afb198928c5ac9d08459fe7a2e11308084b7b1dbdbe1675c8a6411d0cf6f81c1b51dd2da896e273093272ec1a8fcceb6832d4968e22e8c19f34ad655e4c67198d7f3e51d81c063d0bd5f2d3575c1e4d006bcfe1978e61cd682a63fbbf5f378523190a36b6a61fa5750e00749ef04738a33dd6c8dbd93feaf9561dc4c505e1a108c0cbcc1f8fa2ff2e5",
+      "blobBase64": "AgAAAAGf161tz/QpjdP5bVsbKvkQoFNbFIjX+Pq7NJqYKIC2Fcv52fZHIpQLNqVD5UiPYq2ti6cW/32EoSX5CVv8mgbOQixVIF6oNsGXwwFKhshTUE1/0SowRQ5nEuqbRRkRPW3XBj/BAJ7vFn/hJHUqnjb4LJhygnf68K2btgiALm8XCqrn9AFFiHVHbmM4MGBsVPQpClgBWTfaM93ex2mWlypFi+cDSgbV25Cwxt09ikfmUK4Rhnj8AcTQqbu2qD9XNGx+VcyDnf7hxk5jBEhbaa1RVwCCzSSvsZiSjFrJ0IRZ/nouETCAhLex29vhZ1yKZBHQz2+BwbUd0tqJbicwkycuwaj8zraDLUlo4i6MGfNK1lXkxnGY1/PlHYHAY9C9Xy01dcHk0Aa8/hl45hzWgqY/u/XzeFIxkKNramH6V1DgB0nvBHOKM91sjb2T/q+VYdxMUF4aEIwMvMH4+i/y5Q=="
+    },
+    "hashSha": {
+      "sha256OriginalHex": "abababababababababababababababababababababababababababababababab",
+      "hashShaContaHex": "6e05184ff1562a8a9f46185d379b51c8d859343559029591b10fd1bfe7a6281a"
+    },
+    "negativos": [
+      {
+        "nome": "enc_com_um_bit_trocado",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7483e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8915620268bb44f5c73df7ddce4e27d09ed38969e39ed3232c8ef8229ce509c5053a294f7067f8eee852a6ec88a96598d3fb98751d241230eaf62a59493798cbed6b6a1d9b3588a1f8b4e1b3ec8a01e5e2d74419183c50af260624225665f0d15d220995b17de6bb9993ed0a6c35f071288e436c74db87cc04913b927ac9e3ae028b4570b102b3b8ada15d97cc3d66b930eee090f30ed184bdf1dac687a78b51ee83c0a240dadae08bb9d084643eb85e82b5a",
+        "mestraHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      {
+        "nome": "tag_da_chave_selada_adulterada",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e9915620268bb44f5c73df7ddce4e27d09ed38969e39ed3232c8ef8229ce509c5053a294f7067f8eee852a6ec88a96598d3fb98751d241230eaf62a59493798cbed6b6a1d9b3588a1f8b4e1b3ec8a01e5e2d74419183c50af260624225665f0d15d220995b17de6bb9993ed0a6c35f071288e436c74db87cc04913b927ac9e3ae028b4570b102b3b8ada15d97cc3d66b930eee090f30ed184bdf1dac687a78b51ee83c0a240dadae08bb9d084643eb85e82b5a",
+        "mestraHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      {
+        "nome": "key_id_do_cabecalho_alterado",
+        "objetoHex": "595445430200060000000000d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8915620268bb44f5c73df7ddce4e27d09ed38969e39ed3232c8ef8229ce509c5053a294f7067f8eee852a6ec88a96598d3fb98751d241230eaf62a59493798cbed6b6a1d9b3588a1f8b4e1b3ec8a01e5e2d74419183c50af260624225665f0d15d220995b17de6bb9993ed0a6c35f071288e436c74db87cc04913b927ac9e3ae028b4570b102b3b8ada15d97cc3d66b930eee090f30ed184bdf1dac687a78b51ee83c0a240dadae08bb9d084643eb85e82b5a",
+        "mestraHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      {
+        "nome": "mestra_errada",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8915620268bb44f5c73df7ddce4e27d09ed38969e39ed3232c8ef8229ce509c5053a294f7067f8eee852a6ec88a96598d3fb98751d241230eaf62a59493798cbed6b6a1d9b3588a1f8b4e1b3ec8a01e5e2d74419183c50af260624225665f0d15d220995b17de6bb9993ed0a6c35f071288e436c74db87cc04913b927ac9e3ae028b4570b102b3b8ada15d97cc3d66b930eee090f30ed184bdf1dac687a78b51ee83c0a240dadae08bb9d084643eb85e82b5a",
+        "mestraHex": "55565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f7071727374"
+      },
+      {
+        "nome": "cabecalho_de_outro_objeto",
+        "objetoHex": "595445430200060000000001e0e1e2e3e4e5e6e79fd7ad6dcff4298dd3f96d5b1b2af910a0535b1488d7f8fabb349a982880b615da9b89658202ec643aeef1c0370cb6f1bfd0e25b9c34c4ddc6564e8182cae38c8695a017961dda94573229bb38b96e07915620268bb44f5c73df7ddce4e27d09ed38969e39ed3232c8ef8229ce509c5053a294f7067f8eee852a6ec88a96598d3fb98751d241230eaf62a59493798cbed6b6a1d9b3588a1f8b4e1b3ec8a01e5e2d74419183c50af260624225665f0d15d220995b17de6bb9993ed0a6c35f071288e436c74db87cc04913b927ac9e3ae028b4570b102b3b8ada15d97cc3d66b930eee090f30ed184bdf1dac687a78b51ee83c0a240dadae08bb9d084643eb85e82b5a",
+        "mestraHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      {
+        "nome": "bloco_final_cortado",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d3f5a1ed3010c534a23cfa84acbdbcc8d1df444dc1c2239ac1f7eb70a0f129572f5fd4b266bfd4af185c4e9471c9496e8915620268bb44f5c73df7ddce4e27d09ed38969e39ed3232c8ef8229ce509c5053a294f7067f8eee852a6ec88a96598d3fb98751d241230eaf62a59493798cbed6b6a1d9b3588a1f8b4e1b3ec8a01e5e2d74419183c50af260624225665f0d15",
+        "mestraHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      {
+        "nome": "publica_de_terceiro",
+        "objetoHex": "595445430200060000000001d0d1d2d3d4d5d6d7493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d30238ca5028db06d1348bb29d75ec22e825bdb76d1692ab2dee466150012e3f770b5774365bd77a300a683041ab6fdda915620268bb44f5c73df6435db7e75a23af9f5dc6f78ff4b5722",
+        "mestraHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      }
+    ]
+  }
+}
