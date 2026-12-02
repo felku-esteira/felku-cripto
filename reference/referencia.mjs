@@ -1,5 +1,5 @@
-// Implementação de REFERÊNCIA do formato de `docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md`, só com node:crypto. Vale para os testes (cruzam com os vetores
-// que o Swift e o Kotlin têm de reproduzir) e para gerar `vectors/cripto-vetores.json`. NÃO é código de produção (usa node:crypto).
+// Implementação de referência dos formatos de docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, apenas com node:crypto e sem dependência de src/.
+// Usada pelos testes e por reference/gerar-vetores.mjs. Não é código de produção.
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 
@@ -31,7 +31,7 @@ const gcmDecifrar = (chave, nonce, aad, ctTag) => {
   return Buffer.concat([d.update(ctTag.subarray(0, ctTag.length - TAG)), d.final()]);
 };
 
-// Cabeçalho de 80 bytes: magia, versão, tipo, log2 do bloco, reservado, key_id, nonce_base, chave do arquivo envelopada (nonce 12 + 32 + tag 16).
+// YTEC v1 (especificação, seção 5). Cabeçalho de 80 bytes: magia, versão, tipo, log2, reservado, key_id, nonce base, nonce do envelope, envelope (32 + 16).
 export function montarCabecalho({ mestra, keyId = 1, chaveArquivo, nonceBase, nonceEnvelope, tipo = TIPO_ARQUIVO, log2 = LOG2_PADRAO }) {
   const prefixo = Buffer.concat([MAGICA, Buffer.from([VERSAO, tipo, log2, 0]), u32(keyId), nonceBase]);
   const env = gcmCifrar(subchave(mestra, "envelope", keyId), nonceEnvelope, prefixo, chaveArquivo);
@@ -69,7 +69,7 @@ export function cifrar(plano, { cabecalho, chaveArquivo }) {
   return Buffer.concat(partes);
 }
 
-// Decifra o objeto inteiro. O último bloco é o que não tem mais bytes depois dele: truncar na fronteira faz o tag do "último" falhar.
+// O último bloco é o que termina no fim do objeto; um objeto truncado na fronteira de bloco falha na tag do bloco tratado como final.
 export function decifrar(objeto, mestra) {
   const h = abrirCabecalho(objeto, mestra);
   const tam = 2 ** h.log2;
@@ -88,7 +88,7 @@ export function decifrar(objeto, mestra) {
   return Buffer.concat(saida);
 }
 
-// Intervalo de bytes do objeto que contém o bloco i (para Range e vídeo).
+// Intervalo de bytes do bloco i (bloco completo), para leitura parcial por Range.
 export const intervaloDoBloco = (i, log2 = LOG2_PADRAO) => ({ inicio: TAM_CABECALHO + i * (2 ** log2 + TAG), tamanho: 2 ** log2 + TAG });
 
 export function cifrarMeta(json, { mestra, keyId = 1, nonce }) {
@@ -107,7 +107,7 @@ export function decifrarMeta(blob, mestra) {
 export const hashConta = (plano, mestra, keyId = 1) => createHmac("sha256", subchave(mestra, "dedup", keyId)).update(plano).digest("hex");
 export const sha256Hex = (b) => createHash("sha256").update(b).digest("hex");
 
-// ---- kit de recuperação: BIP39 com a própria mestra (256 bits) como entropia ----
+// ---- BIP39: a mestra (256 bits) é a entropia; 24 palavras (especificação, seção 8.1) ----
 const lista = (idioma) => readFileSync(new URL(`../vectors/bip39/${idioma === "pt" ? "portuguese" : "english"}.txt`, import.meta.url), "utf8").trim().split("\n");
 export function mestraParaPalavras(mestra, idioma = "en") {
   const L = lista(idioma);
@@ -136,8 +136,8 @@ export function palavrasParaMestra(palavras, idioma = "en") {
 
 export const iguais = (a, b) => a.length === b.length && timingSafeEqual(a, b);
 
-// ======================= VERSÃO 2 (selo HPKE, RFC 9180) =======================
-// Referência INDEPENDENTE do módulo src/selo.ts: só node:crypto (diffieHellman, createHmac), sem WebCrypto. Os vetores saem daqui.
+// ---- YTEC v2: selo HPKE (RFC 9180, modo base, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM); especificação, seção 9 ----
+// Independente de src/selo.ts: node:crypto (diffieHellman, createHmac), sem WebCrypto. Fonte dos vetores da seção `selo`.
 import { createPrivateKey, createPublicKey, diffieHellman } from "node:crypto";
 
 export const VERSAO_2 = 2;
@@ -223,11 +223,11 @@ export function abrirMetaV2(blob, skSelo) {
   if (blob.length < 5 + 32 + TAG || blob[0] !== VERSAO_2) throw new Error("meta");
   return hpkeAbrir(skSelo, blob.subarray(5, 37), Buffer.from("ytem/v2/selo/meta"), blob.subarray(0, 5), blob.subarray(37)).toString("utf8");
 }
-// dedup da v2: HMAC(dedup, "ytem/v2/hc" || SHA-256 do original). Calculado no APARELHO (o servidor não tem a subchave).
+// hash_sha_conta (v2) = HMAC-SHA256(subchave dedup, "ytem/v2/hc" || SHA-256 do original). Calculado no aparelho, que detém a subchave.
 export const hashShaConta = (sha256Original, mestra, keyId = 1) => createHmac("sha256", subchave(mestra, "dedup", keyId)).update(Buffer.concat([Buffer.from("ytem/v2/hc"), sha256Original])).digest();
 
-// ---- chave reserva e embrulho YTRK v1 (CRIPTOGRAFIA-FORMATO.md, seção 13) ----
-// Escrita de propósito por outro caminho que o TS do app (base32 por BigInt, HKDF e GCM do node:crypto): se as duas concordam, o texto do formato não é ambíguo.
+// ---- chave reserva e embrulho YTRK v1 (especificação, seção 8.2) ----
+// Base32 por BigInt, HKDF e AES-GCM do node:crypto: implementação distinta da usada no aplicativo, para detectar ambiguidade na especificação.
 export const ALFABETO_RESERVA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const conferenciaReserva = (s) => createHash("sha256").update(Buffer.concat([Buffer.from("ytem/rec/v1/checksum", "utf8"), s])).digest().subarray(0, 3);
 export function chaveReserva(s) {
@@ -267,8 +267,8 @@ export function abrirReserva(embrulho, s, userId) {
   }
 }
 
-// ---- metadados YTMD v1 (docs/METADADOS-CIFRADOS.md) ----------------------------------------------------------------------------------------
-// "YTMD" | 01 | 00 | key_id u32 | nonce (12) | cifrado | tag (16). Subchave "metadados" (rótulo próprio); AAD = 10 primeiros bytes || "ytem/v1/metadados".
+// ---- metadados YTMD v1 (especificação, seção 6.2) ----
+// "YTMD" | 01 | 00 | key_id u32 | nonce (12) | cifrado | tag (16). Subchave "metadados"; AAD = bytes 0-9 || "ytem/v1/metadados".
 export const MAGIA_YTMD = Buffer.from("YTMD", "ascii");
 export const ROTULO_METADADOS = "ytem/v1/metadados";
 export const DEGRAU_YTMD = 256;

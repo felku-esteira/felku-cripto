@@ -1,5 +1,5 @@
-// Gera vectors/cripto-pq-vetores.json (YTPK v1, YTKE v1 e YTEC v3). Gera os vetores: node reference/gerar-vetores-pq.mjs
-// Os valores de entrada são FIXOS; o teste test/pq-ytec3.test.mjs confere a saída contra o escritor do módulo E contra uma referência em node:crypto.
+// Gera vectors/cripto-pq-vetores.json (YTPK v1, YTKE v1 e YTEC v3) com entradas fixas.
+// test/pq-ytec3.test.mjs confere os vetores contra o escritor do módulo e contra uma referência em node:crypto.
 import "../_registrar.mjs";
 import { writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";

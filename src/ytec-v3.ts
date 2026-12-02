@@ -1,15 +1,15 @@
-// YTEC v3 (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, seção 3.5): arquivo cifrado com ENVELOPE DESTACÁVEL. Módulo PURO, em TypeScript, 
-// Proposta, sem uso em produção ainda. Nenhuma primitiva nova: o envelope é o YTKE de kem-hibrido.ts; os blocos são
-// AES-256-GCM como na v1/v2 (mesmo nonce `nonce base || u32(i)` e mesma AAD `cabeçalho || final`, só que o "cabeçalho" é o NÚCLEO de 52 bytes).
+// YTEC v3 (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, seção 10.6). Proposta; não usado em produção.
+// Objeto com envelope substituível. O envelope é um YTKE (kem-hibrido.ts). Os blocos seguem a v1/v2 (nonce `nonce base || u32(i)`,
+// AAD `cabeçalho || final`), com o núcleo de 52 bytes no lugar do cabeçalho.
 //
 //   núcleo (52)  = "YTEC" | 03 | tipo | log2 | 00 | key_id u32 | nonce base (8) | compromisso (32)
-//   compromisso  = HMAC-SHA256(chave do arquivo, "ytem/v3/compromisso" || núcleo[0..20))          (key commitment que o AES-GCM não tem)
+//   compromisso  = HMAC-SHA256(chave do arquivo, "ytem/v3/compromisso" || núcleo[0..20))          (compromisso de chave)
 //   objeto       = núcleo || u16 tam_env || envelope YTKE || bloco_0 || ... || bloco_n
 //   envelope     = YTKE sobre a chave do arquivo (32 bytes); uso "ytem/v3/selo/arquivo"; aad = núcleo || user_id (UTF-8)
-//   AAD do bloco = núcleo (52) || final (01 no último, 00 nos demais).  O ENVELOPE NÃO ENTRA: trocar o envelope não toca nos blocos.
-//   bloco i      = [54 + tam_env + i x (2^log2 + 16)]; o último tem de 1 a 2^log2 bytes de claro + tag (arquivo vazio = um bloco só com a tag)
+//   AAD do bloco = núcleo (52) || final (01 no último, 00 nos demais). O envelope não entra na AAD dos blocos.
+//   bloco i      = início em 54 + tam_env + i * (2^log2 + 16); o último tem de 1 a 2^log2 bytes de claro + tag (claro vazio: um bloco só com a tag)
 //
-// Erros: só ErroPq.codigo (nunca bytes). `versao` para qualquer versão que não seja 3 (inclusive v1 e v2, que têm leitores próprios).
+// Erros: ErroPq com código, sem bytes na mensagem. Qualquer versão diferente de 3 (inclusive v1 e v2) resulta em `versao`.
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { gcm } from "@noble/ciphers/aes.js";
@@ -43,14 +43,14 @@ function lerNucleo(o: Bytes): NucleoV3 {
   return { tipo, log2, keyId: dv.getUint32(8, false), nonceBase: o.slice(12, 20), compromisso: o.slice(20, TAM_NUCLEO), bruto: o.slice(0, TAM_NUCLEO) };
 }
 
-// Estrutura inteira SEM abrir nada: serve a quem escolhe o par pelo esquema/key_id do envelope e ao servidor (que não tem chave).
+// Lê a estrutura sem decifrar. Usado para escolher o par pelo esquema e key_id do envelope, e por quem não tem chave (servidor).
 export function lerEstruturaV3(o: Bytes): EstruturaV3 {
   const nucleo = lerNucleo(o);
   const tamEnv = (((o[TAM_NUCLEO] as number) << 8) | (o[TAM_NUCLEO + 1] as number)) >>> 0;
   const ini = TAM_NUCLEO + 2;
-  if (o.length < ini + tamEnv) throw new ErroPq("corrompido"); // envelope cortado
+  if (o.length < ini + tamEnv) throw new ErroPq("corrompido"); // envelope truncado
   const envelope = o.slice(ini, ini + tamEnv);
-  const lido = lerEnvelope(envelope, TAM_CHAVE); // tam_env tem de ser EXATAMENTE o do esquema (sem sobra, sem falta)
+  const lido = lerEnvelope(envelope, TAM_CHAVE); // tam_env deve ser exatamente o tamanho do envelope para o esquema
   return { nucleo, envelope, tamEnv, inicioBlocos: ini + tamEnv, esquema: lido.esquema, keyIdEnvelope: lido.keyId };
 }
 
@@ -62,7 +62,7 @@ function abrirChave(e: EstruturaV3, a: { par: Par; userId: string; politica: Pol
 }
 
 export type EscritaV3 = { pub: Publica; userId: string; chaveArquivo: Bytes; nonceBase: Bytes; tipo?: number; log2?: number; aleatorio?: Aleatorio };
-// Escritor de REFERÊNCIA (vetores, testes e o futuro servidor da importação). Cifra o objeto inteiro de uma vez.
+// Escritor de referência (vetores e testes). Cifra o objeto inteiro em memória.
 export function escreverObjetoV3(plano: Bytes, a: EscritaV3): Bytes {
   const tipo = a.tipo ?? 0, log2 = a.log2 ?? 22;
   if (a.chaveArquivo.length !== TAM_CHAVE || a.nonceBase.length !== 8) throw new ErroPq("chave_tamanho");
@@ -87,7 +87,7 @@ export function abrirObjetoV3(objeto: Bytes, a: { par: Par; userId: string; poli
     for (;;) {
       const resta = objeto.length - pos;
       if (resta < TAG) throw new ErroPq("bloco");
-      const final = resta <= tam + TAG; // quem lê nunca confia em tamanho gravado: o último é o que não tem nada depois
+      const final = resta <= tam + TAG; // o último bloco é o que termina no fim do objeto; não há tamanho gravado
       const fim = final ? objeto.length : pos + tam + TAG;
       let claro: Bytes;
       try { claro = gcm(chave, nonceDoBloco(e.nucleo.nonceBase, i), aadDoBloco(e.nucleo.bruto, final)).decrypt(objeto.subarray(pos, fim)); } catch { throw new ErroPq("bloco"); }
@@ -100,9 +100,9 @@ export function abrirObjetoV3(objeto: Bytes, a: { par: Par; userId: string; poli
 }
 
 // ---- reembrulho ------------------------------------------------------------------------------------------------------------------
-// Servidor, SEM chave: troca só o envelope. O objeto novo = núcleo || u16 tam_env novo || envelope novo || blocos antigos (mesmos bytes).
-// Confere só o que dá para conferir sem chave: estrutura do objeto, estrutura do envelope novo (tamanho exato, esquema conhecido, não "só
-// clássico") e a política do servidor. Quem prova que o envelope novo ABRE é o aparelho, na leitura seguinte (e antes de apagar o antigo).
+// Executado sem chave (servidor): substitui apenas o envelope. Saída = núcleo || u16 tam_env || envelope novo || blocos originais.
+// Valida o que é verificável sem chave: estrutura do objeto, estrutura do envelope novo (tamanho exato, esquema conhecido, diferente de
+// 0x00F0) e a política do servidor. A abertura do envelope novo só é verificada pelo aparelho, na leitura seguinte.
 export function reembrulhar(objeto: Bytes, envelopeNovo: Bytes, politicaDoServidor: Politica): Bytes {
   const e = lerEstruturaV3(objeto);
   const novo = lerEnvelope(envelopeNovo, TAM_CHAVE);
@@ -110,8 +110,8 @@ export function reembrulhar(objeto: Bytes, envelopeNovo: Bytes, politicaDoServid
   return juntar(e.nucleo.bruto, u16(envelopeNovo.length), envelopeNovo, objeto.subarray(e.inicioBlocos));
 }
 
-// Aparelho: abre o envelope atual (com compromisso conferido, para não "lavar" objeto adulterado) e sela a MESMA chave para a pública nova.
-// A AAD do envelope usa o núcleo (que não muda), então o envelope novo vale para o objeto sem recifrar nada.
+// Executado no aparelho: abre o envelope atual (conferindo o compromisso) e sela a mesma chave de arquivo para a nova pública.
+// A AAD do envelope é o núcleo, que não muda; o envelope novo vale para o objeto sem recifrar os blocos.
 export function novoEnvelopeParaObjeto(objeto: Bytes, a: { par: Par; userId: string; politica: Politica; novaPublica: Publica; aleatorio?: Aleatorio }): Bytes {
   const e = lerEstruturaV3(objeto);
   const chave = abrirChave(e, a);

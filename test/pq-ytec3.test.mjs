@@ -1,8 +1,8 @@
-// YTEC v3 (src/ytec-v3.ts) e formatos YTPK/YTKE (src/kem-hibrido.ts). Desenho: docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md seção 3.5 e 12.
-// 1) Escritor de REFERÊNCIA independente em node:crypto confere o objeto byte a byte; os vetores fixos (vectors/cripto-pq-vetores.json) idem.
-// 2) Ida e volta, adulteração de CADA byte do núcleo, do tam_env, do envelope e dos blocos, com o código exato por campo.
+// YTEC v3 (src/ytec-v3.ts), YTPK e YTKE (src/kem-hibrido.ts); especificação, seção 10.
+// 1) Escritor de referência independente em node:crypto confere o objeto byte a byte; idem para vectors/cripto-pq-vetores.json.
+// 2) Ida e volta, adulteração de cada byte do núcleo, do tam_env, do envelope e dos blocos, com o código de erro esperado por campo.
 // 3) Compromisso da chave (key commitment), envelope fora da AAD, reembrulho sem tocar nos blocos, rebaixamento, versão desconhecida, bytes extras.
-// 4) Leitores atuais (YTEC v1/v2, YTRK, YTMD, HPKE) recusam o novo e o leitor novo recusa os atuais.
+// 4) Leitores existentes (YTEC v1/v2, YTRK, YTMD, HPKE) recusam o v3, e o leitor v3 recusa os demais.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
@@ -50,7 +50,7 @@ const hex4 = (n) => n.toString(16).padStart(4, "0");
 const gcmRef = (chave, nonce, aad, pt) => { const c = createCipheriv("aes-256-gcm", Buffer.from(chave), Buffer.from(nonce)); c.setAAD(Buffer.from(aad)); return Buffer.concat([c.update(pt), c.final(), c.getAuthTag()]); };
 const u32b = (n) => Buffer.from([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
 
-// YTKE recalculado do zero (ML-KEM só na biblioteca, já validada pelo NIST em cripto-pq-kem.test.mjs; o resto é node:crypto).
+// YTKE recalculado de forma independente (ML-KEM da biblioteca, conferido com NIST ACVP em pq-kem.test.mjs; o restante em node:crypto).
 function rEnvelope(par, esq, uso, aad, claro, alea) {
   const pq = PQ[esq].encapsulate(par.publica.ekPq, alea.slice(0, 32));
   const ctT = rX25519Pub(alea.slice(32));
@@ -60,7 +60,7 @@ function rEnvelope(par, esq, uso, aad, claro, alea) {
   const cifrado = gcmRef(okm.subarray(0, 32), okm.subarray(32, 44), Buffer.concat([cab, pref(Buffer.from(uso)), pref(aad)]), claro);
   return Buffer.concat([cab, Buffer.from(pq.cipherText), ctT, cifrado]);
 }
-// YTEC v3 recalculado do zero. `comp` e `chaveBlocos` existem para montar objetos de ATAQUE nos testes.
+// YTEC v3 recalculado de forma independente. `comp` e `chaveBlocos` permitem montar objetos adulterados.
 function rObjetoV3(par, esq, p, { chave = CHAVE, comp, chaveBlocos = chave, log2 = 6, alea = ALEA, nonce = NONCE, user = USER } = {}) {
   const pre = Buffer.concat([Buffer.from("YTEC"), Buffer.from([3, 0, log2, 0]), u32b(par.publica.keyId), Buffer.from(nonce)]);
   const nucleo = Buffer.concat([pre, comp ?? createHmac("sha256", Buffer.from(chave)).update(Buffer.concat([Buffer.from("ytem/v3/compromisso"), pre])).digest()]);
@@ -124,12 +124,12 @@ for (const esq of ESQ) {
   test(`esquema ${hex4(esq)}: compromisso da chave (key commitment): envelope válido de OUTRA chave, com blocos consistentes, é recusado`, () => {
     const par = K.parDaMestra(mestra, esq, 1);
     const ctx = { par, userId: USER, politica: pol(esq) };
-    // Atacante: a pública é pública, então ele sela uma chave CHAVE2 com AAD correta e cifra os blocos com CHAVE2, mas mantém o compromisso da CHAVE.
+    // Adversário com a chave pública: sela CHAVE2 com AAD correta e cifra os blocos com CHAVE2, mantendo o compromisso de CHAVE.
     const comp = createHmac("sha256", Buffer.from(CHAVE)).update(Buffer.concat([Buffer.from("ytem/v3/compromisso"), Buffer.from("YTEC"), Buffer.from([3, 0, 6, 0]), u32b(1), Buffer.from(NONCE)])).digest();
     const atacado = rObjetoV3(par, esq, plano(70), { chave: CHAVE2, comp });
     assert.equal(hex(Y.abrirObjetoV3(rObjetoV3(par, esq, plano(70), { chave: CHAVE2 }), ctx)), hex(plano(70)), "controle: com o compromisso certo da CHAVE2 abre");
     codigo(() => Y.abrirObjetoV3(atacado, ctx), "compromisso", "envelope de outra chave com compromisso da primeira");
-    // Blocos de uma chave, envelope de outra: nunca abre (o compromisso confere com o envelope, e os blocos falham).
+    // Blocos cifrados com outra chave: o compromisso confere com o envelope e a abertura falha nos blocos.
     codigo(() => Y.abrirObjetoV3(rObjetoV3(par, esq, plano(70), { chave: CHAVE, chaveBlocos: CHAVE2 }), ctx), "bloco", "blocos de outra chave");
   });
 
@@ -137,7 +137,7 @@ for (const esq of ESQ) {
     const par = K.parDaMestra(mestra, esq, 1);
     const o = escrever(esq, plano(150));
     const e = Y.lerEstruturaV3(o);
-    // Cenário real: trocar 768 por 1024 (ou o contrário), geração nova.
+    // Migração entre ML-KEM-768 e ML-KEM-1024, com key_id novo.
     const novoEsq = esq === K.ESQUEMA_X25519_MLKEM768 ? K.ESQUEMA_X25519_MLKEM1024 : K.ESQUEMA_X25519_MLKEM768;
     const parNovo = K.parDaMestra(mestra, novoEsq, 2);
     const envNovo = Y.novoEnvelopeParaObjeto(o, { par, userId: USER, politica: pol(esq), novaPublica: parNovo.publica, aleatorio: fixo(ALEA2) });
@@ -150,15 +150,15 @@ for (const esq of ESQ) {
     assert.equal(hex(Y.abrirObjetoV3(o2, { par: parNovo, userId: USER, politica: pol(novoEsq) })), hex(plano(150)), "abre com o par novo");
     assert.equal(o2.length, 54 + e2.tamEnv + (o.length - e.inicioBlocos));
     codigo(() => Y.abrirObjetoV3(o2, { par, userId: USER, politica: pol(esq) }), "rebaixamento", "o par antigo não abre o objeto reembrulhado");
-    // Reembrulhar para o MESMO esquema também mantém os blocos.
+    // Reembrulho para o mesmo esquema também preserva os blocos.
     const envMesmo = Y.novoEnvelopeParaObjeto(o, { par, userId: USER, politica: pol(esq), novaPublica: par.publica, aleatorio: fixo(ALEA2) });
     const o3 = Y.reembrulhar(o, envMesmo, pol(esq));
     assert.equal(hex(o3.subarray(Y.lerEstruturaV3(o3).inicioBlocos)), hex(o.subarray(e.inicioBlocos)));
     assert.notEqual(hex(o3), hex(o), "envelope novo, objeto novo");
     assert.equal(hex(Y.abrirObjetoV3(o3, { par, userId: USER, politica: pol(esq) })), hex(plano(150)));
-    // O envelope é amarrado ao objeto e ao dono: envelope de outro objeto ou de outro user_id não abre.
+    // O envelope é vinculado ao núcleo e ao user_id: envelope de outro objeto ou de outro user_id não abre.
     const outro = escrever(esq, plano(150), { nonceBase: H("1111111111111111") });
-    const trocado = Y.reembrulhar(o, Y.lerEstruturaV3(outro).envelope, pol(esq)); // servidor mau cola o envelope de outro objeto
+    const trocado = Y.reembrulhar(o, Y.lerEstruturaV3(outro).envelope, pol(esq)); // envelope transplantado de outro objeto
     codigo(() => Y.abrirObjetoV3(trocado, { par, userId: USER, politica: pol(esq) }), "selo", "envelope movido entre objetos");
     codigo(() => Y.abrirObjetoV3(o, { par, userId: "u-2", politica: pol(esq) }), "selo", "outro user_id");
   });
@@ -210,7 +210,7 @@ test("versão desconhecida falha seguro; v1 e v2 caem em 'versao' no leitor v3; 
   codigo(() => Y.abrirObjetoV3(new Uint8Array(0), ctx), "cabecalho_curto", "vazio");
   codigo(() => Y.abrirObjetoV3(o.subarray(0, 4), ctx), "cabecalho_curto", "4 bytes");
   codigo(() => Y.abrirObjetoV3(o.subarray(0, 53), ctx), "cabecalho_curto", "sem o tam_env");
-  // YTEC v1 e v2 reais, gerados pela referência atual.
+  // Objetos YTEC v1 e v2 gerados pela referência.
   const nonceEnv = Buffer.alloc(12, 9);
   const cab1 = R.montarCabecalho({ mestra: Buffer.from(mestra), chaveArquivo: Buffer.from(CHAVE), nonceBase: Buffer.from(NONCE), nonceEnvelope: nonceEnv, log2: 6 });
   const v1 = R.cifrar(plano(30), { cabecalho: cab1, chaveArquivo: Buffer.from(CHAVE) });
@@ -219,7 +219,7 @@ test("versão desconhecida falha seguro; v1 e v2 caem em 'versao' no leitor v3; 
   const cab2 = R.montarCabecalhoV2({ pkSelo: pk, chaveArquivo: Buffer.from(CHAVE), nonceBase: Buffer.from(NONCE), log2: 6, skE: Buffer.alloc(32, 7) });
   const v2 = R.cifrarV2(plano(30), { cabecalho: cab2, chaveArquivo: Buffer.from(CHAVE) });
   codigo(() => Y.abrirObjetoV3(new Uint8Array(v2), ctx), "versao", "objeto YTEC v2");
-  // E os leitores atuais recusam o v3.
+  // Leitores v1 e v2 recusam o v3.
   assert.throws(() => R.lerCabecalho(Buffer.from(o)), /versao/, "leitor v1 de referência");
   assert.throws(() => R.abrirCabecalhoV2(Buffer.from(o), sk), /versao/, "leitor v2 de referência");
   assert.throws(() => S.lerCabecalhoV2(o), (e) => e.codigo === "versao", "leitor v2 do app");
@@ -238,7 +238,7 @@ test("campos truncados e bytes extras: cada prefixo do cabeçalho e do envelope,
   for (let n = 54; n < ini; n++) codigo(() => Y.abrirObjetoV3(o.subarray(0, n), ctx), "corrompido", `envelope cortado em ${n}`);
   codigo(() => Y.abrirObjetoV3(o.subarray(0, ini), ctx), "bloco", "sem nenhum bloco");
   codigo(() => Y.abrirObjetoV3(o.subarray(0, ini + 15), ctx), "bloco", "bloco menor que a tag");
-  // byte a mais DENTRO do envelope (com tam_env ajustado): a estrutura é estrita
+  // byte extra dentro do envelope, com tam_env ajustado: leitura estrita
   const env = Y.lerEstruturaV3(o).envelope;
   const mais = K.juntar(o.subarray(0, 52), H(hex4(env.length + 1)), env, H("00"), o.subarray(ini));
   codigo(() => Y.abrirObjetoV3(mais, ctx), "corrompido", "envelope com 1 byte a mais e tam_env ajustado");
@@ -247,7 +247,7 @@ test("campos truncados e bytes extras: cada prefixo do cabeçalho e do envelope,
   codigo(() => K.lerEnvelope(K.juntar(env, H("00")), 32), "corrompido", "lerEnvelope: 1 byte a mais");
   codigo(() => K.lerEnvelope(env.subarray(0, env.length - 1), 32), "corrompido", "lerEnvelope: 1 byte a menos");
   assert.equal(hex(K.lerEnvelope(env, 32).cab), hex(env.subarray(0, 12)), "controle: envelope exato lê");
-  // byte a mais no fim do objeto, e blocos reordenados ou cortados na fronteira
+  // byte extra no fim do objeto; blocos reordenados ou truncados na fronteira
   codigo(() => Y.abrirObjetoV3(K.juntar(o, H("00")), ctx), "bloco", "byte a mais no fim do objeto");
   const multi = escrever(esq, plano(150)); // 3 blocos de 64 (+16)
   const im = Y.lerEstruturaV3(multi).inicioBlocos;

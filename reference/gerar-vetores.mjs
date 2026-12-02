@@ -1,5 +1,5 @@
-// Gera vectors/cripto-vetores.json a partir da referência. Entradas FIXAS (nada aleatório): o Swift e o Kotlin têm de reproduzir cada saída.
-// Uso: node reference/gerar-vetores.mjs  (o teste confere que o arquivo gerado não mudou)
+// Gera vectors/cripto-vetores.json a partir de reference/referencia.mjs, com entradas fixas. Implementações independentes devem reproduzir cada saída.
+// Uso: node reference/gerar-vetores.mjs (test/formato.test.mjs confere que o arquivo corresponde à saída atual)
 import { writeFileSync } from "node:fs";
 import * as R from "./referencia.mjs";
 
@@ -46,7 +46,7 @@ const v = {
   recuperacao: vetoresDaRecuperacao(),
 };
 v.selo = (await import("./gerar-vetores-selo.mjs")).gerarSelo({ R, mestra, seq, padrao });
-// ---- chave reserva e embrulho YTRK v1 (seção 13). Entradas FIXAS; S de exemplo, não é chave de ninguém.
+// ---- chave reserva e embrulho YTRK v1 (especificação, seção 8.2). Entradas fixas; S é um valor de teste.
 function vetoresDaRecuperacao() {
   const userId = "00000000-0000-4000-8000-000000000001";
   const outraConta = "00000000-0000-4000-8000-000000000002";

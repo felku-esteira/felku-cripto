@@ -1,6 +1,6 @@
-// Selo do formato YTEC versão 2 (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, seção "Versão 2"): HPKE (RFC 9180), modo base, KEM DHKEM(X25519, HKDF-SHA256),
-// KDF HKDF-SHA256, AEAD AES-256-GCM, escrito à mão em cima do WebCrypto (X25519, HMAC e AES-GCM do `subtle`). Só WebCrypto: roda no Node 22, no Deno
-// (Edge Function e motor), no navegador e no Hermes com polyfill. NÃO registra chave nem conteúdo, e nunca devolve texto claro em caso de falha.
+// YTEC v2 (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, seção 9). HPKE (RFC 9180), modo base: DHKEM(X25519, HKDF-SHA256), HKDF-SHA256,
+// AES-256-GCM. Implementado sobre WebCrypto (`crypto.subtle`: X25519, HMAC-SHA256, AES-GCM), sem dependências.
+// Falhas lançam ErroDeSelo com um código; a mensagem não contém bytes de chave nem de conteúdo, e nenhum texto claro parcial é devolvido.
 //
 
 export const VERSAO_V2 = 2;
@@ -15,7 +15,7 @@ export type CodigoSelo = (typeof CODIGOS_SELO)[number];
 export class ErroDeSelo extends Error {
   codigo: CodigoSelo;
   constructor(codigo: CodigoSelo) {
-    super(`[ytem:${codigo}]`); // só o código: nunca bytes, chave ou conteúdo
+    super(`[ytem:${codigo}]`); // apenas o código
     this.name = "ErroDeSelo";
     this.codigo = codigo;
   }
@@ -44,12 +44,12 @@ export const iguais = (a: Bytes, b: Bytes): boolean => {
 export const hex = (b: Bytes): string => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 export const deHex = (t: string): Bytes => Uint8Array.from(t.match(/../g) ?? [], (x) => parseInt(x, 16));
 
-// ---- HKDF e HMAC ---------------------------------------------------------------------------------------------------------------
+// ---- HKDF e HMAC (RFC 5869) -----------------------------------------------------------------------------------------------------
 async function hmac(chave: Bytes, dados: Bytes): Promise<Bytes> {
   const k = await subtle().importKey("raw", buf(chave.length === 0 ? new Uint8Array(32) : chave), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await subtle().sign("HMAC", k, buf(dados)));
 }
-// HKDF-Expand de UM bloco (L <= 32, tudo o que o HPKE desta suíte e as subchaves pedem).
+// HKDF-Expand de um único bloco (L <= 32), suficiente para esta suíte HPKE e para as subchaves.
 const expandir = async (prk: Bytes, info: Bytes, L: number): Promise<Bytes> => (await hmac(prk, juntar(info, Uint8Array.of(1)))).subarray(0, L);
 
 export async function subchaveDaMestra(mestra: Bytes, info: string): Promise<Bytes> {
@@ -71,7 +71,7 @@ export async function publicaDe(sk: Bytes): Promise<Bytes> {
 }
 async function dh(sk: Bytes, pk: Bytes): Promise<Bytes> {
   const r = new Uint8Array(await subtle().deriveBits({ name: "X25519", public: await importarPublica(pk) }, await importarPrivada(sk), 256));
-  if (r.every((x) => x === 0)) throw new ErroDeSelo("selo"); // ponto de ordem pequena
+  if (r.every((x) => x === 0)) throw new ErroDeSelo("selo"); // saída nula: ponto de ordem pequena (RFC 7748, seção 6.1)
   return r;
 }
 
@@ -103,7 +103,7 @@ async function gcmAbrir(chave: Bytes, nonce: Bytes, aad: Bytes, cifrado: Bytes):
   return new Uint8Array(await subtle().decrypt({ name: "AES-GCM", iv: buf(nonce), additionalData: buf(aad), tagLength: 128 }, k, buf(cifrado)));
 }
 
-// Sela `claro` para a pública `pkR`. `skE` só existe para os vetores (efêmera fixa); em uso real vem do sorteio.
+// Sela `claro` para `pkR`. `skE` fixa a chave efêmera e existe apenas para vetores; sem ela, a efêmera vem de getRandomValues.
 export async function selar(pkR: Bytes, info: Bytes, aad: Bytes, claro: Bytes, skE?: Bytes): Promise<{ enc: Bytes; cifrado: Bytes }> {
   if (pkR.length !== 32) throw new ErroDeSelo("selo");
   const sk = skE ?? globalThis.crypto.getRandomValues(new Uint8Array(32));
@@ -111,7 +111,7 @@ export async function selar(pkR: Bytes, info: Bytes, aad: Bytes, claro: Bytes, s
   const { chave, nonce } = await agendar(await segredoCompartilhado(await dh(sk, pkR), pkE, pkR), info);
   return { enc: pkE, cifrado: await gcm(chave, nonce, aad, claro) };
 }
-// Abre. Qualquer falha (enc trocado, tag, aad, mestra errada, pública de terceiro) vira ErroDeSelo("selo"): nunca devolve nada parcial.
+// Qualquer falha (enc, tag, AAD, info ou chave incorreta) resulta em ErroDeSelo("selo").
 export async function abrirSelo(skR: Bytes, enc_: Bytes, info: Bytes, aad: Bytes, cifrado: Bytes): Promise<Bytes> {
   try {
     if (enc_.length !== 32 || cifrado.length < TAG) throw new ErroDeSelo("selo");
@@ -123,7 +123,7 @@ export async function abrirSelo(skR: Bytes, enc_: Bytes, info: Bytes, aad: Bytes
   }
 }
 
-// ---- par de selo derivado da mestra, âncora e compromisso ------------------------------------------------------------------------
+// ---- par de selo derivado da mestra e compromisso de registro (seção 9.1) ------------------------------------------------------
 export async function parDeSelo(mestra: Bytes, keyId: number): Promise<{ sk: Bytes; pk: Bytes }> {
   const sk = await subchaveDaMestra(mestra, `ytem/v1/selo/${keyId}`);
   return { sk, pk: await publicaDe(sk) };
@@ -133,14 +133,14 @@ export async function compromisso(mestra: Bytes, userId: string, keyId: number, 
   const ancora = await subchaveDaMestra(mestra, `ytem/v1/ancora/${keyId}`);
   return hmac(ancora, juntar(txt("ytem/v2/selo"), txt(userId), u32(keyId), pk));
 }
-// Confere o que o servidor guarda contra o que a mestra deriva. "selo_trocado" = pública diferente da derivada OU compromisso inválido.
+// Compara o registro guardado no servidor com o derivado da mestra. Pública diferente ou compromisso inválido: "selo_trocado".
 export async function conferirRegistro(mestra: Bytes, userId: string, keyId: number, registro: { publica: Bytes; compromisso: Bytes }): Promise<void> {
   const { pk } = await parDeSelo(mestra, keyId);
   if (!iguais(pk, registro.publica)) throw new ErroDeSelo("selo_trocado");
   if (!iguais(await compromisso(mestra, userId, keyId, pk), registro.compromisso)) throw new ErroDeSelo("selo_trocado");
 }
 
-// ---- cabeçalho v2 (100 bytes) ----------------------------------------------------------------------------------------------------
+// ---- cabeçalho v2 (100 bytes, seção 9.2) -----------------------------------------------------------------------------------------
 export type CabecalhoV2 = { tipo: number; log2: number; keyId: number; nonceBase: Bytes; enc: Bytes; selada: Bytes; bruto: Bytes };
 
 export async function montarCabecalhoV2(o: { pkSelo: Bytes; keyId: number; chaveArquivo: Bytes; nonceBase: Bytes; tipo?: number; log2?: number; skE?: Bytes }): Promise<Bytes> {
@@ -165,13 +165,13 @@ export async function abrirCabecalhoV2(b: Bytes, skSelo: Bytes): Promise<Cabecal
   return { ...h, chaveArquivo };
 }
 
-// ---- blocos (iguais aos da v1; a AAD é o cabeçalho inteiro, agora de 100 bytes, mais o byte final) -----------------------------------
+// ---- blocos: mesma construção da v1; AAD = cabeçalho de 100 bytes || byte final ------------------------------------------------------
 export const nonceDoBloco = (nonceBase: Bytes, i: number): Bytes => juntar(nonceBase, u32(i));
 export const aadDoBloco = (cabecalho: Bytes, final: boolean): Bytes => juntar(cabecalho, Uint8Array.of(final ? 1 : 0));
 export const cifrarBloco = (chaveArquivo: Bytes, cabecalho: Bytes, nonceBase: Bytes, i: number, final: boolean, claro: Bytes): Promise<Bytes> =>
   gcm(chaveArquivo, nonceDoBloco(nonceBase, i), aadDoBloco(cabecalho, final), claro);
 
-// Objeto inteiro de uma vez (vetores e testes; o servidor cifra por parte).
+// Cifra o objeto inteiro em memória (vetores e testes).
 export async function cifrarObjetoV2(plano: Bytes, cabecalho: Bytes, chaveArquivo: Bytes): Promise<Bytes> {
   const h = lerCabecalhoV2(cabecalho);
   const tam = 2 ** h.log2;
@@ -202,8 +202,8 @@ export async function decifrarObjetoV2(objeto: Bytes, skSelo: Bytes): Promise<By
 }
 export const tamanhoDoObjetoV2 = (claro: number, log2 = 22): number => TAM_CABECALHO_V2 + Math.max(1, Math.ceil(claro / 2 ** log2)) * TAG + claro;
 
-// ---- metadados selados (versão 02) -----------------------------------------------------------------------------------------------
-// meta = 02 || key_id (u32) || enc (32) || texto cifrado || tag ; HPKE com info "ytem/v2/selo/meta" e aad = 02 || key_id
+// ---- metadados selados, versão 02 (seção 9.3) -----------------------------------------------------------------------------------
+// meta = 02 || key_id (u32) || enc (32) || texto cifrado || tag; info "ytem/v2/selo/meta"; AAD = 02 || key_id
 export async function selarMeta(json: string, pkSelo: Bytes, keyId: number, skE?: Bytes): Promise<Bytes> {
   const pre = juntar(Uint8Array.of(VERSAO_V2), u32(keyId));
   const s = await selar(pkSelo, txt(INFO_META), pre, txt(json), skE);

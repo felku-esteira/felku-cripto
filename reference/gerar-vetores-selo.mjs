@@ -1,12 +1,12 @@
-// Seção `selo` de vectors/cripto-vetores.json (YTEC versão 2). Entradas FIXAS; saídas da referência (reference/referencia.mjs, só node:crypto).
-// Swift, Kotlin e o módulo TS (src/selo.ts) têm de reproduzir CADA campo. Chamado por gerar-vetores.mjs.
+// Seção `selo` de vectors/cripto-vetores.json (YTEC v2). Entradas fixas; saídas de reference/referencia.mjs (node:crypto).
+// src/selo.ts e implementações independentes devem reproduzir cada campo. Chamado por gerar-vetores.mjs.
 const hex = (b) => Buffer.from(b).toString("hex");
 
 export function gerarSelo({ R, mestra, seq, padrao }) {
   const userId = "11111111-2222-4333-8444-555555555555";
   const chaveArquivo = seq(32, 0x40);
   const nonceBase = seq(8, 0xd0);
-  const skE = seq(32, 0x80); // efêmera FIXA (só nos vetores)
+  const skE = seq(32, 0x80); // efêmera fixa, apenas para vetores
   const skE2 = seq(32, 0x90);
   const pares = Object.fromEntries([1, 2].map((k) => {
     const { sk, pk } = R.parDeSelo(mestra, k);
@@ -24,7 +24,7 @@ export function gerarSelo({ R, mestra, seq, padrao }) {
   const blob = R.selarMetaV2(meta, { pkSelo: par1.pk, keyId: 1, skE: skE2 });
   const dedupSha = Buffer.from("ab".repeat(32), "hex");
   const cabBase = cab(6);
-  // negativos: cada um precisa FALHAR ao abrir com a chave certa (ou com a errada, onde dito)
+  // negativos: cada caso deve falhar na abertura com a chave correta (ou com a incorreta, quando indicado)
   const obj64 = R.cifrarV2(padrao(130), { cabecalho: cabBase, chaveArquivo });
   const outraMestra = seq(32, 0x55);
   const flip = (b, i) => { const c = Buffer.from(b); c[i] ^= 1; return c; };

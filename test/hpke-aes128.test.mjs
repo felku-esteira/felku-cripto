@@ -1,7 +1,7 @@
 // RFC 9180, modo base, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256: os dois vetores oficiais (AEAD 1 = AES-128-GCM e AEAD 2 = AES-256-GCM)
 // recalculados por um escalonamento de chaves escrito aqui, só com node:crypto, sem usar src/ nem reference/.
-// O módulo src/selo.ts é fixo em AES-256-GCM e por isso só roda o vetor 2 (test/selo.test.mjs). O vetor AES-128 não se aplica ao módulo,
-// mas cobre KEM, KDF e escalonamento: é aqui que ele é conferido, byte a byte (enc, chave, nonce base e texto cifrado).
+// src/selo.ts usa apenas AES-256-GCM e é testado com o vetor 2 em test/selo.test.mjs. O vetor AES-128 não se aplica ao módulo, mas
+// exercita KEM, KDF e escalonamento de chaves; aqui é conferido byte a byte (enc, chave, nonce base e texto cifrado).
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";

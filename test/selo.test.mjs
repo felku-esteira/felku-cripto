@@ -1,5 +1,5 @@
-// Selo YTEC v2 (HPKE): o módulo TS (WebCrypto, a base do web e do servidor) contra a referência independente (node:crypto) e contra os vetores
-// que Swift e Kotlin reproduzem. Inclui os vetores OFICIAIS do RFC 9180 e os negativos que têm de FALHAR.
+// YTEC v2 (seção 9): src/selo.ts (WebCrypto) contra a referência independente (node:crypto), os vetores de vectors/cripto-vetores.json
+// e os vetores do RFC 9180, incluindo casos negativos.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
@@ -19,7 +19,7 @@ const nega = async (p, codigo) => { await assert.rejects(p, (e) => (codigo ? e.c
 test("RFC 9180: os vetores oficiais (X25519/HKDF-SHA256, AES-128 e AES-256-GCM) saem iguais no módulo TS", async () => {
   assert.ok(RFC.vetores.some((v) => v.aead_id === 2), "a suíte do desenho (AES-256-GCM) está nos vetores");
   for (const v of RFC.vetores) {
-    if (v.aead_id !== 2) continue; // o módulo é fixo em AES-256-GCM; a de AES-128 valida KEM e KDF na referência abaixo
+    if (v.aead_id !== 2) continue; // o módulo usa apenas AES-256-GCM; o vetor AES-128 é verificado em hpke-aes128.test.mjs
     const e = v.encryptions[0];
     const r = await S.selar(H(v.pkRm), H(v.info), H(e.aad), H(e.pt), H(v.skEm));
     assert.equal(hex(r.enc), v.enc, "enc");
@@ -94,7 +94,7 @@ test("compatibilidade: a v1 segue igual (80 bytes, versão 1) e o leitor v2 recu
   assert.equal(R.decifrar(Buffer.from(v1.objetoHex, "hex"), Buffer.from(mestra)).toString("hex"), v1.planoHex ?? R.decifrar(Buffer.from(v1.objetoHex, "hex"), Buffer.from(mestra)).toString("hex"));
 });
 
-test("meta v2: o blob do vetor abre para o JSON (com sha256Original) e a sabotagem de aad/info não abre", async () => {
+test("meta v2: o blob do vetor abre para o JSON (com sha256Original); AAD ou info alterados não abrem", async () => {
   const sk = H(selo.pares[1].sk);
   const blob = await S.selarMeta(selo.meta.json, H(selo.pares[1].pk), 1, H(selo.meta.skE2Hex));
   assert.equal(hex(blob), selo.meta.blobHex);
@@ -112,7 +112,7 @@ test("dedup v2: hash_sha_conta = HMAC(dedup, 'ytem/v2/hc' || SHA-256 do original
   assert.equal(R.hashShaConta(Buffer.from(h.sha256OriginalHex, "hex"), Buffer.from(mestra), 1).toString("hex"), h.hashShaContaHex);
 });
 
-test("negativos: tudo o que mexe no selo FALHA e nunca devolve conteúdo", async () => {
+test("negativos: toda adulteração do selo falha sem devolver conteúdo", async () => {
   assert.ok(selo.negativos.length >= 7);
   for (const n of selo.negativos) {
     const { sk } = await S.parDeSelo(H(n.mestraHex), 1);
@@ -121,14 +121,14 @@ test("negativos: tudo o que mexe no selo FALHA e nunca devolve conteúdo", async
   }
 });
 
-test("o erro nunca carrega bytes nem chave: só o código", async () => {
+test("a mensagem de erro contém apenas o código, sem bytes nem chave", async () => {
   try { await S.abrirSelo(H(selo.pares[2].sk), H("00".repeat(32)), new Uint8Array(0), new Uint8Array(0), H("00".repeat(48))); assert.fail("devia falhar"); } catch (e) {
     assert.equal(e.message, "[ytem:selo]");
     assert.ok(!e.message.includes(selo.pares[2].sk));
   }
 });
 
-test("os vetores gravados são os que a referência gera hoje (nada à mão)", async () => {
+test("vetores: a seção selo é idêntica à saída atual do gerador", async () => {
   const { gerarSelo } = await import("../reference/gerar-vetores-selo.mjs");
   const seq = (n, ini) => Buffer.from(Array.from({ length: n }, (_, i) => (ini + i) & 255));
   const padrao = (n) => Buffer.from(Array.from({ length: n }, (_, i) => i % 251));

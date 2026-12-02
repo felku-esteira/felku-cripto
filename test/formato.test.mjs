@@ -1,4 +1,4 @@
-// Formato do objeto cifrado (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md) contra os vetores que o Swift e o Kotlin têm de reproduzir. Só node:crypto.
+// YTEC v1, meta v1, hash_conta e BIP39 (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, seções 5 a 8) contra vectors/cripto-vetores.json. Só node:crypto.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ const chaveArquivo = H(V.entradas.chaveArquivoHex);
 const padrao = (n) => Buffer.from(Array.from({ length: n }, (_, i) => i % 251));
 const falha = (f, motivo) => assert.throws(f, motivo ? (e) => (motivo instanceof RegExp ? motivo.test(e.message) : e.message === motivo) : undefined);
 
-// Constrói o objeto de um vetor a partir das ENTRADAS (não do hexa pronto), para provar que as entradas geram a saída.
+// Reconstrói o objeto a partir das entradas do vetor, não do hexadecimal gravado.
 function reconstruir(v) {
   const plano = v.planoHex !== undefined ? H(v.planoHex) : padrao(v.tamanhoPlano);
   const cab = R.montarCabecalho({ mestra, keyId: V.entradas.keyId, chaveArquivo, nonceBase: H(V.entradas.nonceBaseHex), nonceEnvelope: H(V.entradas.nonceEnvelopeHex), tipo: v.tipo, log2: v.log2 });
@@ -38,7 +38,7 @@ test("vetores: cada objeto reconstruído das entradas tem o cabeçalho, o tamanh
   }
 });
 
-test("vetores: o objeto em hexa do vetor decifra para o texto claro do vetor (o que o Kotlin recebe pronto)", () => {
+test("vetores: o objeto em hexadecimal do vetor decifra para o texto claro do vetor", () => {
   const pequenos = V.objetos.filter((v) => v.objetoHex && v.planoHex !== undefined);
   assert.ok(pequenos.length >= 4);
   for (const v of pequenos) assert.equal(R.decifrar(H(v.objetoHex), mestra).toString("hex"), v.planoHex, v.nome);
@@ -69,7 +69,7 @@ test("o último bloco é marcado: tem final=1 na AAD, e só ele", () => {
   assert.throws(() => abrir(2, b2, obj.length, 0), "último bloco com final=0 não autentica");
 });
 
-// ---- o que TEM de falhar (cada um morde: se a referência deixasse passar, estas linhas denunciariam) ----
+// ---- casos negativos: cada entrada adulterada deve ser recusada ----
 const trio = () => reconstruir(V.objetos.find((v) => v.nome === "blocos_de_64_bytes_tres_blocos_ultimo_curto")).obj;
 
 test("falha: truncar o último bloco no meio, ou cortar o objeto na fronteira de um bloco (a versão sem o bloco final)", () => {
@@ -183,7 +183,7 @@ test("as listas BIP39 do repositório são as oficiais (2048 palavras, sem repet
   }
 });
 
-test("vetores: o arquivo gerado é o que o gerador produz hoje (não ficou velho)", async () => {
+test("vetores: vectors/cripto-vetores.json é idêntico à saída atual do gerador", async () => {
   const { execFileSync } = await import("node:child_process");
   const antes = readFileSync(new URL("../vectors/cripto-vetores.json", import.meta.url), "utf8");
   execFileSync(process.execPath, [new URL("../reference/gerar-vetores.mjs", import.meta.url).pathname], { stdio: "pipe" });

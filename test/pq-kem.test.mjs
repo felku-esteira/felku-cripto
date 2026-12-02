@@ -1,8 +1,8 @@
-// KEM híbrido da 1.3 (src/kem-hibrido.ts, desenho em docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md).
-// 1) ML-KEM-768/1024 da biblioteca contra os vetores ACVP do NIST (vectors/mlkem-nist-acvp-vetores.json).
-// 2) Combinador, derivação do par e envelope recalculados por uma REFERÊNCIA INDEPENDENTE (node:crypto: X25519, SHA3-256, HKDF, AES-256-GCM).
-// 3) Ida e volta, adulteração de CADA byte, rebaixamento recusado, versão/esquema desconhecido falha seguro, registro amarrado à mestra.
-// 4) Formatos atuais intocados: magias distintas, leitores antigos recusam o novo e vice-versa.
+// KEM híbrido (src/kem-hibrido.ts; especificação, seção 10).
+// 1) ML-KEM-768/1024 da biblioteca contra os vetores NIST ACVP (vectors/mlkem-nist-acvp-vetores.json).
+// 2) Combinador, derivação do par e envelope recalculados por referência independente (node:crypto: X25519, SHA3-256, HKDF, AES-256-GCM).
+// 3) Ida e volta, adulteração de cada byte, rebaixamento, versão ou esquema desconhecido, registro vinculado à mestra.
+// 4) Separação dos formatos existentes: magias distintas; leitores existentes recusam os novos formatos e vice-versa.
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
@@ -20,7 +20,7 @@ const ESQ = [K.ESQUEMA_X25519_MLKEM768, K.ESQUEMA_X25519_MLKEM1024];
 const PQ = { [K.ESQUEMA_X25519_MLKEM768]: ml_kem768, [K.ESQUEMA_X25519_MLKEM1024]: ml_kem1024 };
 const TAM = { [K.ESQUEMA_X25519_MLKEM768]: { pk: 1184, ct: 1088 }, [K.ESQUEMA_X25519_MLKEM1024]: { pk: 1568, ct: 1568 } };
 const ROT = { [K.ESQUEMA_X25519_MLKEM768]: "ytem/kem/1/x25519-mlkem768", [K.ESQUEMA_X25519_MLKEM1024]: "ytem/kem/1/x25519-mlkem1024" };
-const fixo = (b) => () => new Uint8Array(b); // aleatoriedade fixa SÓ para teste
+const fixo = (b) => () => new Uint8Array(b); // aleatoriedade fixa, apenas para teste
 const ALEA = H("a5".repeat(32) + "5a".repeat(32));
 const codigo = (fn, c, msg) => assert.throws(fn, (e) => { assert.ok(e instanceof K.ErroPq, `${msg}: erro não é ErroPq (${e?.message})`); assert.equal(e.codigo, c, msg); return true; });
 const falha = (fn, msg) => assert.throws(fn, (e) => { assert.ok(e instanceof K.ErroPq, `${msg}: erro não é ErroPq (${e?.message})`); return true; });
@@ -201,11 +201,11 @@ test("versão, magia, esquema desconhecido (inclusive o reservado do HQC) e cabe
   codigo(() => K.parDaMestra(mestra, K.ESQUEMA_X25519_MLKEM1024, 0), "geracao", "key_id 0");
 });
 
-test("rótulos do combinador: distintos e nenhum é sufixo de outro (exigência do draft para separar domínios)", () => {
+test("rótulos do combinador: distintos e nenhum é sufixo de outro (separação de domínio)", () => {
   const r = Object.values(ROT);
   for (const a of r) for (const b of r) if (a !== b) assert.ok(!a.endsWith(b), `${b} é sufixo de ${a}`);
   assert.deepEqual(K.esquemasConhecidos().sort(), [K.ESQUEMA_X25519_MLKEM768, K.ESQUEMA_X25519_MLKEM1024]);
-  assert.equal(K.ESQUEMA_PADRAO, K.ESQUEMA_X25519_MLKEM1024, "padrão = maior nível (CIRG 30/11)");
+  assert.equal(K.ESQUEMA_PADRAO, K.ESQUEMA_X25519_MLKEM1024, "padrão = ML-KEM-1024");
 });
 
 test("registro da pública: compromisso amarrado à mestra, ao user_id e ao esquema; troca para outro esquema ou outra pública = selo_trocado", () => {
@@ -226,7 +226,7 @@ test("registro da pública: compromisso amarrado à mestra, ao user_id e ao esqu
   codigo(() => K.conferirRegistro(mestra, "u-1", { publica: H("00"), compromisso: comp }, { esquema: esq, keyId: 1 }), "selo_trocado", "pública ilegível");
 });
 
-// ---- 4) formatos atuais intocados -------------------------------------------------------------------------------------------------
+// ---- 4) separação dos formatos existentes -------------------------------------------------------------------------------------------
 test("formatos atuais: magias distintas; o leitor v2 recusa o YTKE e o leitor novo recusa YTEC/YTRK/YTMD", async () => {
   const S = await import("../src/selo.ts");
   const par = K.parDaMestra(mestra, K.ESQUEMA_X25519_MLKEM1024, 1);
