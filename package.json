@@ -2,7 +2,7 @@
   "name": "felku-cripto",
   "version": "0.1.0",
   "private": true,
-  "description": "Núcleo de criptografia do Felku Cloud: especificação, vetores de teste e módulo de referência (auditável, não auditado).",
+  "description": "Especificação, vetores de teste e implementações de referência dos formatos criptográficos do Felku Cloud.",
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {

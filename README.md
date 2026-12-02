@@ -6,84 +6,102 @@
 
 ## Português
 
-Especificação dos formatos de criptografia do Felku Cloud, vetores de teste e um módulo de referência em TypeScript.
+### Visão geral
 
-**Status de revisão:** material aberto para auditoria; nenhuma revisão independente foi concluída. Convidamos a comunidade técnica a ler a especificação, reproduzir os vetores e reportar achados.
+Especificação dos formatos criptográficos do Felku Cloud, vetores de teste e implementações de referência em JavaScript e TypeScript.
 
-### O que é
+Arquivos e metadados são cifrados com AES-256-GCM sob chaves derivadas por HKDF-SHA256 de uma chave mestra de 32 bytes gerada no aparelho. O formato YTEC v2 sela a chave de cada arquivo com HPKE (RFC 9180). A proposta 1.3 acrescenta um KEM híbrido X25519 + ML-KEM (FIPS 203).
 
-| Pasta | Conteúdo |
+### Escopo
+
+Este repositório contém a especificação, os vetores e as implementações de referência. Os aplicativos (iOS e Android) e o servidor implementam esta especificação e não fazem parte do repositório. O YTEC v1 é implementado nativamente nos aplicativos; aqui ele é verificado pela implementação em `node:crypto` e pelos vetores.
+
+### Conteúdo do repositório
+
+| Caminho | Conteúdo |
 |---|---|
-| `docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md` e `.en.md` | Como cada formato funciona, o que o servidor vê e não vê, e o que não foi verificado |
-| `MODELO-DE-AMEACA.md` | Adversários considerados e o que fica fora |
-| `src/` | Módulos de referência: selo HPKE do YTEC v2, KEM híbrido X25519 + ML-KEM (YTPK e YTKE) e YTEC v3 |
-| `reference/` | Implementação independente só com `node:crypto` e geradores dos vetores |
-| `vectors/` | Vetores em JSON, incluindo os oficiais do RFC 9180 e do NIST ACVP (ML-KEM) |
-| `test/` | Testes que rodam os vetores e tentam adulterar cada byte |
+| `docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md`, `.en.md` | Especificação: formatos byte a byte, derivações, validações, versionamento, considerações de segurança |
+| `MODELO-DE-AMEACA.md` | Ativos, adversários, fronteiras de confiança e itens fora de escopo |
+| `src/selo.ts` | YTEC v2 (selo HPKE), sobre WebCrypto |
+| `src/kem-hibrido.ts`, `src/ytec-v3.ts` | Proposta 1.3: KEM híbrido, YTPK, YTKE, YTEC v3 |
+| `reference/` | Implementação independente com `node:crypto` e geradores de vetores |
+| `vectors/` | Vetores em JSON, incluindo os do RFC 9180 e do NIST ACVP (ML-KEM) |
+| `test/` | Testes com os vetores, casos negativos e adulteração byte a byte |
 
-**Escopo.** Este repositório publica a especificação e os artefatos de verificação do formato de criptografia. Os aplicativos (iOS e Android) e o servidor são produtos proprietários que implementam esta especificação e ficam fora do escopo desta publicação. O YTEC v1 é implementado nativamente nos aplicativos; aqui ele é verificado pela implementação independente em `node:crypto` e pelos vetores. Os rótulos de domínio do protocolo usam um prefixo legado, fixado por compatibilidade com dados já gravados.
+### Verificação
 
-### Como auditar em 3 passos
+1. Leia a especificação e o modelo de ameaça.
+2. Execute os testes: `npm ci && npm test` (Node 22.18 ou mais recente; sem acesso à rede). Para confirmar que os testes detectam erros, altere um dígito hexadecimal em `vectors/*.json`; o teste correspondente deve falhar.
+3. Implemente os formatos a partir da especificação, em outra linguagem ou biblioteca, e compare com `vectors/`. Divergências devem ser relatadas conforme `SECURITY.md`.
 
-1. **Leia a especificação** (`docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md` ou `.en.md`) e o `MODELO-DE-AMEACA.md`.
-2. **Rode os testes que reproduzem os vetores**, inclusive os do RFC 9180 (AES-128 e AES-256-GCM) e os do NIST (ML-KEM-768 e 1024). Requer Node 22.18 ou mais novo e `npm ci`; o comando é `npm test`. Não usa rede. Para ver que os testes mordem, altere um dígito em `vectors/*.json`: o teste correspondente tem de falhar.
-3. **Implemente por conta própria** a partir da especificação, em outra linguagem ou biblioteca, e compare com os nossos arquivos em `vectors/` e `test/`. Divergência é achado: reporte (veja `SECURITY.md`).
+### Modelo de segurança e limitações
 
-### Garantias e limitações
+- A verificação cobre o formato e o protocolo. Este repositório não demonstra que os aplicativos instalados implementam a especificação.
+- A chave de cifra não sai do aparelho para arquivos enviados pelo aparelho. Importações de serviços de terceiros (Google Fotos, Dropbox, OneDrive) transitam pelo servidor e são cifradas na chegada (especificação, seção 13.2).
+- O servidor observa metadados: tamanho, datas, quantidade de itens, igualdade de conteúdo dentro da conta e endereço IP (seção 13.1).
+- O YTEC v3 (proposta 1.3) não está em produção. Depende de `@noble/post-quantum`, que não tem auditoria independente.
+- A lista completa está nas seções 13 e 14 da especificação.
 
-- A verificação cobre **o formato e o desenho do protocolo**. A conformidade do aplicativo instalado com esta especificação não é demonstrada por este repositório e pode ser observada de forma independente (por exemplo, inspecionando o tráfego de rede).
-- A garantia de que a chave de cifra não deixa o aparelho vale para arquivos enviados do celular. Importações a partir de serviços de terceiros (Google Fotos, Dropbox, OneDrive) transitam pelo servidor, onde são cifradas no momento da chegada (seção 1 da especificação).
-- Metadados observáveis pelo servidor: tamanho, datas, quantidade de itens e endereço IP (seção 9 da especificação).
-- O YTEC v3 (ML-KEM, pós-quântico) é uma proposta ainda não em produção e depende de uma biblioteca (`@noble/post-quantum`) sem auditoria independente.
-- Status de revisão: auditável; sem revisão independente concluída.
+### Status de revisão
+
+Nenhuma revisão externa da especificação ou do código foi concluída.
+
+### Relato de vulnerabilidades
+
+Veja `SECURITY.md`. Não abra issues públicas para falhas de segurança.
 
 ### Licença
 
-Apache License 2.0 (veja `LICENSE` e `NOTICE`). **A marca Felku, o nome e os logotipos não são licenciados**: a seção 6 da Apache-2.0 não concede permissão para usar nomes e marcas registradas.
-
-### Segurança
-
-Veja `SECURITY.md`.
+Apache License 2.0 (`LICENSE`, `NOTICE`). A marca Felku não é licenciada: a seção 6 da Apache-2.0 não concede permissão de uso de nomes comerciais, marcas ou logotipos.
 
 ---
 
 ## English
 
-Specification of the Felku Cloud encryption formats, test vectors and a TypeScript reference module.
+### Overview
 
-**Review status:** material open for audit; no independent review has been completed. We invite the technical community to read the specification, reproduce the vectors and report findings.
+Specification of the Felku Cloud cryptographic formats, test vectors, and reference implementations in JavaScript and TypeScript.
 
-### What it is
+Files and metadata are encrypted with AES-256-GCM under keys derived with HKDF-SHA256 from a 32-byte master key generated on the device. The YTEC v2 format seals each file key with HPKE (RFC 9180). Proposal 1.3 adds an X25519 + ML-KEM hybrid KEM (FIPS 203).
 
-| Folder | Contents |
+### Scope
+
+This repository contains the specification, the vectors and the reference implementations. The apps (iOS and Android) and the server implement this specification and are not part of the repository. YTEC v1 is implemented natively in the apps; here it is verified by the `node:crypto` implementation and the vectors.
+
+### Repository contents
+
+| Path | Contents |
 |---|---|
-| `docs/ESPECIFICACAO-CRIPTOGRAFICA.en.md` (and `.pt.md`) | How each format works, what the server sees and does not see, and what was not verified |
-| `MODELO-DE-AMEACA.md` | Adversaries considered and what is out of scope (Portuguese) |
-| `src/` | Reference modules: HPKE seal of YTEC v2, hybrid X25519 + ML-KEM KEM (YTPK and YTKE) and YTEC v3 |
-| `reference/` | Independent implementation using only `node:crypto`, and the vector generators |
-| `vectors/` | JSON vectors, including the official RFC 9180 and NIST ACVP (ML-KEM) ones |
-| `test/` | Tests that run the vectors and tamper with every byte |
+| `docs/ESPECIFICACAO-CRIPTOGRAFICA.en.md`, `.pt.md` | Specification: byte-level formats, derivations, validation, versioning, security considerations |
+| `MODELO-DE-AMEACA.md` | Assets, adversaries, trust boundaries and out-of-scope items (Portuguese) |
+| `src/selo.ts` | YTEC v2 (HPKE seal), on WebCrypto |
+| `src/kem-hibrido.ts`, `src/ytec-v3.ts` | Proposal 1.3: hybrid KEM, YTPK, YTKE, YTEC v3 |
+| `reference/` | Independent implementation with `node:crypto`, and vector generators |
+| `vectors/` | JSON vectors, including those from RFC 9180 and NIST ACVP (ML-KEM) |
+| `test/` | Tests against the vectors, negative cases and byte-by-byte tampering |
 
-**Scope.** This repository publishes the specification and the verification artifacts of the encryption format. The apps (iOS and Android) and the server are proprietary products that implement this specification and are outside the scope of this publication. YTEC v1 is implemented natively in the apps; here it is verified by the independent `node:crypto` implementation and the vectors. The protocol's domain-separation labels use a legacy prefix, fixed for compatibility with data already written.
+### Verification
 
-### How to audit in 3 steps
+1. Read the specification and the threat model.
+2. Run the tests: `npm ci && npm test` (Node 22.18 or later; no network access). To confirm that the tests detect errors, change one hexadecimal digit in `vectors/*.json`; the corresponding test must fail.
+3. Implement the formats from the specification, in another language or library, and compare against `vectors/`. Report divergences as described in `SECURITY.md`.
 
-1. **Read the specification** (`docs/ESPECIFICACAO-CRIPTOGRAFICA.en.md`) and `MODELO-DE-AMEACA.md`.
-2. **Run the tests that reproduce the vectors**, including RFC 9180 (AES-128 and AES-256-GCM) and NIST (ML-KEM-768 and 1024). Requires Node 22.18 or newer and `npm ci`; the command is `npm test`. No network. To see that the tests bite, change one digit in `vectors/*.json`: the matching test must fail.
-3. **Implement it yourself** from the specification, in another language or library, and compare with our files in `vectors/` and `test/`. A divergence is a finding: report it (see `SECURITY.md`).
+### Security model and limitations
 
-### Guarantees and limitations
+- Verification covers the format and the protocol. This repository does not demonstrate that the installed apps implement the specification.
+- The encryption key does not leave the device for files uploaded from the device. Imports from third-party services (Google Photos, Dropbox, OneDrive) transit the server and are encrypted on arrival (specification, section 13.2).
+- The server observes metadata: size, dates, item count, content equality within the account, and IP address (section 13.1).
+- YTEC v3 (proposal 1.3) is not in production. It depends on `@noble/post-quantum`, which has no independent audit.
+- The full list is in sections 13 and 14 of the specification.
 
-- Verification covers **the protocol format and design**. Conformance of the installed app to this specification is not demonstrated by this repository and can be observed independently (for example, by inspecting network traffic).
-- The guarantee that the encryption key does not leave the device holds for files uploaded from the phone. Imports from third-party services (Google Photos, Dropbox, OneDrive) transit the server, where they are encrypted on arrival (section 1 of the specification).
-- Metadata observable by the server: size, dates, item count and IP address (section 9 of the specification).
-- YTEC v3 (ML-KEM, post-quantum) is a proposal not yet in production and relies on a library (`@noble/post-quantum`) with no independent audit.
-- Review status: auditable; no independent review completed.
+### Review status
+
+No external review of the specification or the code has been completed.
+
+### Reporting vulnerabilities
+
+See `SECURITY.md`. Do not open public issues for security flaws.
 
 ### License
 
-Apache License 2.0 (see `LICENSE` and `NOTICE`). **The Felku trademark, name and logos are not licensed**: section 6 of Apache-2.0 grants no permission to use trade names or trademarks.
-
-### Security
-
-See `SECURITY.md`.
+Apache License 2.0 (`LICENSE`, `NOTICE`). The Felku trademark is not licensed: section 6 of Apache-2.0 grants no permission to use trade names, trademarks or logos.
