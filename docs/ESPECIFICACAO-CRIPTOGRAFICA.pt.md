@@ -7,7 +7,7 @@ Revisão de 2026-12-02. A versão em inglês (`ESPECIFICACAO-CRIPTOGRAFICA.en.md
 Este documento especifica os formatos usados pelo Felku Cloud para cifrar arquivos, miniaturas e metadados, a derivação de chaves e os formatos de recuperação:
 
 - YTEC v1 (arquivos e miniaturas enviados pelo aparelho), YTMD v1 e meta v1 (metadados), hash_conta, BIP39 e YTRK v1 (recuperação);
-- YTEC v2, com a chave do arquivo selada por HPKE (importações);
+- YTEC v2, com a chave do arquivo selada por HPKE, gravado pelo servidor de importação;
 - YTPK v1, YTKE v1 e YTEC v3, com KEM híbrido X25519 + ML-KEM (seção 10).
 
 Fora do escopo: transporte (TLS) e autenticação de conta. O código dos aplicativos (iOS e Android) e do servidor não faz parte deste repositório; o comportamento deles descrito aqui está indicado como tal, e a seção 14 resume as premissas de operação.
@@ -223,7 +223,7 @@ Não há KDF lento: a resistência a busca exaustiva vem dos 136 bits de `S`, qu
 
 ## 9. YTEC v2
 
-A chave do arquivo é selada para uma chave pública do aparelho, o que permite ao servidor cifrar sem conhecer a mestra. Usado em importações. Código: `src/selo.ts`; referência independente: `ref:139-227`.
+A chave do arquivo é selada para uma chave pública do aparelho, o que permite ao servidor cifrar sem conhecer a mestra. Gravado pelo servidor de importação (selo HPKE na chegada); implementado no leitor dos aplicativos e no servidor. Código: `src/selo.ts`; referência independente: `ref:139-227`.
 
 ### 9.1 Par de selo e registro
 
@@ -268,7 +268,7 @@ Código: `src/selo.ts:207-216`. O JSON pode incluir `sha256Original`; a deduplic
 
 ## 10. Formatos híbridos: YTPK, YTKE e YTEC v3
 
-Formatos com KEM híbrido X25519 + ML-KEM, definidos nesta especificação e implementados em TypeScript (`src/kem-hibrido.ts`, `src/ytec-v3.ts`). Os aplicativos e o servidor gravam e leem YTEC v1 e v2. O ML-KEM vem de `@noble/post-quantum` 0.7.1, versão fixada em `package.json:15` e conferida com os vetores NIST ACVP de ML-KEM-768 e ML-KEM-1024 (`test/pq-kem.test.mjs`).
+Formatos com KEM híbrido X25519 + ML-KEM, definidos nesta especificação e implementados em TypeScript (`src/kem-hibrido.ts`, `src/ytec-v3.ts`). O ML-KEM vem de `@noble/post-quantum` 0.7.1, versão fixada em `package.json:15` e conferida com os vetores NIST ACVP de ML-KEM-768 e ML-KEM-1024 (`test/pq-kem.test.mjs`).
 
 ### 10.1 Esquemas e combinador
 
@@ -399,7 +399,7 @@ Cada formato binário começa com uma magia de 4 bytes seguida de um byte de ver
 | YTEC v1 | aplicativos (envio do aparelho) | aplicativos, web |
 | YTMD v1 | aplicativos | aplicativos, web |
 | meta v1 | (formato anterior) | aplicativos, web |
-| YTEC v2, meta v2 | servidor (importações) | aplicativos |
+| YTEC v2, meta v2 | servidor de importação (selo HPKE na chegada) | aplicativos |
 | YTRK v1 | aplicativos | aplicativos, web |
 | YTBS v1 | aplicativo Android | aplicativo Android |
 | YTPK v1, YTKE v1, YTEC v3 | `src/` | `src/` |
@@ -424,7 +424,7 @@ Para itens cifrados, o servidor recusa nome, tipo, mime, datas, dimensões, dura
 
 ### 13.2 Importações
 
-Importações de Google Fotos, Dropbox e OneDrive transitam pelo servidor, que as cifra na chegada com YTEC v2. O servidor baixa o arquivo do provedor, gera `chave_arquivo`, sela-a para `pk_selo` (seção 9) e cifra o conteúdo. Para permitir a retomada de envios em partes, o servidor guarda `chave_arquivo` cifrada com uma chave do próprio servidor. Essa cópia é apagada ao concluir, falhar ou cancelar a importação, e por uma rotina de limpeza após 7 dias; enquanto existe, quem controla a chave do servidor pode decifrar o arquivo. Os tokens OAuth dos provedores ficam no banco de dados, cifrados com a mesma chave do servidor.
+Importações de Google Fotos, Dropbox e OneDrive transitam pelo servidor de importação, que grava YTEC v2 com o selo HPKE aplicado na chegada. O servidor baixa o arquivo do provedor, gera `chave_arquivo`, sela-a para `pk_selo` (seção 9) e cifra o conteúdo. Para permitir a retomada de envios em partes, o servidor guarda `chave_arquivo` cifrada com uma chave do próprio servidor. Essa cópia é apagada ao concluir, falhar ou cancelar a importação, e por uma rotina de limpeza após 7 dias; enquanto existe, quem controla a chave do servidor pode decifrar o arquivo. Os tokens OAuth dos provedores ficam no banco de dados, cifrados com a mesma chave do servidor.
 
 Na configuração padrão, o servidor exige a chave pública de selo para iniciar uma importação e recusa o pedido sem ela (`selo-obrigatorio`).
 
@@ -449,11 +449,11 @@ Na configuração padrão, o servidor exige a chave pública de selo para inicia
 ## 14. Escopo e premissas
 
 - A especificação descreve formatos e protocolos. A conformidade de uma implementação é verificada com os vetores da seção 15.
-- Os arquivos enviados pelo aparelho são cifrados no aparelho com YTEC v1 e metadados YTMD v1.
-- Importações a partir de serviços de terceiros transitam pelo servidor, que as cifra na chegada com o selo YTEC v2.
+- YTEC v1: gravado pelos aplicativos, que cifram no aparelho os arquivos enviados, com metadados YTMD v1.
+- YTEC v2: gravado pelo servidor de importação (selo HPKE na chegada), implementado no leitor e no servidor.
 - O servidor observa tamanho, datas, quantidade de itens, igualdade de conteúdo dentro da conta e endereço IP (seção 13.1).
 - A recuperação depende de um destes: aparelho com a mestra, cópia sincronizada (Chaves do iCloud ou Block Store), 24 palavras ou chave reserva com o embrulho YTRK.
-- Os formatos YTPK, YTKE e YTEC v3 são especificados e implementados em `src/`; os aplicativos e o servidor usam YTEC v1 e v2.
+- YTPK, YTKE e YTEC v3: especificados e implementados em `src/`.
 
 ## 15. Vetores de teste
 

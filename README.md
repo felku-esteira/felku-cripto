@@ -38,7 +38,7 @@ Este repositório contém a especificação, os vetores e as implementações de
 ### Modelo de segurança
 
 - Arquivos e metadados enviados pelo aparelho são cifrados no aparelho; a chave de cada arquivo é cifrada sob uma subchave da mestra.
-- Importações de serviços de terceiros (Google Fotos, Dropbox, OneDrive) transitam pelo servidor, que as cifra na chegada com o selo YTEC v2 (especificação, seção 13.2).
+- YTEC v1: gravado pelos aplicativos. YTEC v2: gravado pelo servidor de importação (selo HPKE na chegada), implementado no leitor e no servidor; importações de Google Fotos, Dropbox e OneDrive transitam por esse servidor (especificação, seção 13.2).
 - O servidor observa tamanho, datas, quantidade de itens, igualdade de conteúdo dentro da conta e endereço IP (seção 13.1).
 - O ML-KEM vem de `@noble/post-quantum` 0.7.1, versão fixada e conferida com os vetores NIST ACVP.
 - Propriedades e itens fora do modelo: seções 13 e 14 da especificação e `MODELO-DE-AMEACA.md`.
@@ -91,7 +91,7 @@ This repository contains the specification, the vectors and the reference implem
 ### Security model
 
 - Files and metadata uploaded from the device are encrypted on the device; each file key is encrypted under a subkey of the master key.
-- Imports from third-party services (Google Photos, Dropbox, OneDrive) transit the server, which encrypts them on arrival with the YTEC v2 seal (specification, section 13.2).
+- YTEC v1: written by the apps. YTEC v2: written by the import server (HPKE seal on arrival), implemented in the reader and in the server; imports from Google Photos, Dropbox and OneDrive transit that server (specification, section 13.2).
 - The server observes size, dates, item count, content equality within the account, and IP address (section 13.1).
 - ML-KEM comes from `@noble/post-quantum` 0.7.1, a pinned version checked against the NIST ACVP vectors.
 - Properties and out-of-model items: sections 13 and 14 of the specification and `MODELO-DE-AMEACA.md`.

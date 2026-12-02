@@ -7,7 +7,7 @@ Revision of 2026-12-02. This is a translation of `ESPECIFICACAO-CRIPTOGRAFICA.pt
 This document specifies the formats Felku Cloud uses to encrypt files, thumbnails and metadata, the key derivation, and the recovery formats:
 
 - YTEC v1 (files and thumbnails uploaded from the device), YTMD v1 and meta v1 (metadata), hash_conta, BIP39 and YTRK v1 (recovery);
-- YTEC v2, with the file key sealed by HPKE (imports);
+- YTEC v2, with the file key sealed by HPKE, written by the import server;
 - YTPK v1, YTKE v1 and YTEC v3, with an X25519 + ML-KEM hybrid KEM (section 10).
 
 Out of scope: transport (TLS) and account authentication. The code of the apps (iOS and Android) and of the server is not part of this repository; their behavior described here is marked as such, and section 14 summarizes the operating assumptions.
@@ -223,7 +223,7 @@ There is no slow KDF: resistance to exhaustive search comes from the 136 bits of
 
 ## 9. YTEC v2
 
-The file key is sealed to a public key of the device, which lets the server encrypt without knowing the master key. Used for imports. Code: `src/selo.ts`; independent reference: `ref:139-227`.
+The file key is sealed to a public key of the device, which lets the server encrypt without knowing the master key. Written by the import server (HPKE seal on arrival); implemented in the apps' reader and in the server. Code: `src/selo.ts`; independent reference: `ref:139-227`.
 
 ### 9.1 Seal key pair and registration
 
@@ -268,7 +268,7 @@ Code: `src/selo.ts:207-216`. The JSON may include `sha256Original`; deduplicatio
 
 ## 10. Hybrid formats: YTPK, YTKE and YTEC v3
 
-Formats with an X25519 + ML-KEM hybrid KEM, defined in this specification and implemented in TypeScript (`src/kem-hibrido.ts`, `src/ytec-v3.ts`). The apps and the server write and read YTEC v1 and v2. ML-KEM comes from `@noble/post-quantum` 0.7.1, a version pinned in `package.json:15` and checked against the NIST ACVP vectors for ML-KEM-768 and ML-KEM-1024 (`test/pq-kem.test.mjs`).
+Formats with an X25519 + ML-KEM hybrid KEM, defined in this specification and implemented in TypeScript (`src/kem-hibrido.ts`, `src/ytec-v3.ts`). ML-KEM comes from `@noble/post-quantum` 0.7.1, a version pinned in `package.json:15` and checked against the NIST ACVP vectors for ML-KEM-768 and ML-KEM-1024 (`test/pq-kem.test.mjs`).
 
 ### 10.1 Schemes and combiner
 
@@ -399,7 +399,7 @@ Every binary format starts with a 4-byte magic followed by a version byte; meta 
 | YTEC v1 | apps (upload from the device) | apps, web |
 | YTMD v1 | apps | apps, web |
 | meta v1 | (earlier format) | apps, web |
-| YTEC v2, meta v2 | server (imports) | apps |
+| YTEC v2, meta v2 | import server (HPKE seal on arrival) | apps |
 | YTRK v1 | apps | apps, web |
 | YTBS v1 | Android app | Android app |
 | YTPK v1, YTKE v1, YTEC v3 | `src/` | `src/` |
@@ -424,7 +424,7 @@ For encrypted items, the server rejects name, type, mime, dates, dimensions, dur
 
 ### 13.2 Imports
 
-Imports from Google Photos, Dropbox and OneDrive transit the server, which encrypts them on arrival with YTEC v2. The server downloads the file from the provider, generates `file_key`, seals it to `pk_selo` (section 9) and encrypts the content. To allow resuming multipart uploads, the server stores `file_key` encrypted under a key held by the server. That copy is deleted when the import completes, fails or is cancelled, and by a cleanup job after 7 days; while it exists, whoever controls the server key can decrypt the file. The providers' OAuth tokens are stored in the database, encrypted under the same server key.
+Imports from Google Photos, Dropbox and OneDrive transit the import server, which writes YTEC v2 with the HPKE seal applied on arrival. The server downloads the file from the provider, generates `file_key`, seals it to `pk_selo` (section 9) and encrypts the content. To allow resuming multipart uploads, the server stores `file_key` encrypted under a key held by the server. That copy is deleted when the import completes, fails or is cancelled, and by a cleanup job after 7 days; while it exists, whoever controls the server key can decrypt the file. The providers' OAuth tokens are stored in the database, encrypted under the same server key.
 
 In the default configuration, the server requires the seal public key to start an import and refuses requests without it (`selo-obrigatorio`).
 
@@ -449,11 +449,11 @@ In the default configuration, the server requires the seal public key to start a
 ## 14. Scope and assumptions
 
 - The specification describes formats and protocols. Conformance of an implementation is checked with the vectors in section 15.
-- Files uploaded from the device are encrypted on the device with YTEC v1 and YTMD v1 metadata.
-- Imports from third-party services transit the server, which encrypts them on arrival with the YTEC v2 seal.
+- YTEC v1: written by the apps, which encrypt uploaded files on the device, with YTMD v1 metadata.
+- YTEC v2: written by the import server (HPKE seal on arrival), implemented in the reader and in the server.
 - The server observes size, dates, item count, content equality within the account, and IP address (section 13.1).
 - Recovery requires one of: a device holding the master key, a synchronized copy (iCloud Keychain or Block Store), the 24 words, or the backup key with the YTRK wrap.
-- The YTPK, YTKE and YTEC v3 formats are specified and implemented in `src/`; the apps and the server use YTEC v1 and v2.
+- YTPK, YTKE and YTEC v3: specified and implemented in `src/`.
 
 ## 15. Test vectors
 
