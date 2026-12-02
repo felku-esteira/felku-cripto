@@ -1,30 +1,85 @@
-# Segurança / Security
+# Política de segurança
 
-## Como reportar / How to report
+[Português](#português) · [English](#english)
 
-Se você achou uma falha na criptografia descrita aqui, na especificação ou na promessa de privacidade do Felku Cloud, **não abra uma issue pública**.
+---
 
-If you found a flaw in the cryptography described here, in the specification, or in the Felku Cloud privacy promise, **do not open a public issue**.
+## Português
 
-- E-mail: **security@felku.com.br**
-- Enquanto o alias não responde, use o relatório privado de vulnerabilidades do GitHub (aba Security deste repositório).
-- While the alias is not answering yet, use GitHub's private vulnerability reporting (the Security tab of this repository).
+### Escopo
 
-Inclua, se puder: o que foi encontrado, como reproduzir (arquivo, vetor ou passo a passo), o impacto no modelo de ameaça (`MODELO-DE-AMEACA.md`) e a sua sugestão.
+Dentro do escopo:
 
-## O que prometemos / What we promise
+- a especificação (`docs/`) e o modelo de ameaça;
+- as implementações de referência (`src/`, `reference/`), os vetores (`vectors/`) e os testes (`test/`);
+- divergências entre a especificação, as implementações e os vetores.
 
-- **Confirmamos o recebimento em até 72 horas.** / We acknowledge receipt within 72 hours.
-- Avisamos o andamento e o prazo estimado de correção. / We report progress and an estimated fix date.
-- **Divulgação responsável de 90 dias**: pedimos até 90 dias a partir do relatório para corrigir antes da publicação; combinamos o prazo com você. / **Responsible disclosure, 90 days**: we ask for up to 90 days from the report to fix before publication; we agree on the timeline with you.
-- Damos crédito a quem reportou, com nome se quiser. / We credit reporters, by name if they wish.
+Fora do escopo:
 
-## O que não prometemos / What we do not offer
+- aplicativos, servidor e infraestrutura do Felku Cloud. Relatos sobre eles podem ser enviados pelos mesmos canais, sem compromisso com os prazos abaixo;
+- bibliotecas de terceiros, como `@noble/*`. Relate aos respectivos mantenedores.
 
-**Não há programa de recompensa.** Não oferecemos pagamento por relatórios.
-**There is no bug bounty.** We do not pay for reports.
+### Como relatar
 
-## Escopo / Scope
+Não abra issues públicas para falhas de segurança.
 
-- **Dentro / In scope:** o formato, a especificação, os vetores e o módulo de referência (`src/`, `reference/`, `vectors/`, `test/`), e divergências entre eles. / The format, the specification, the vectors and the reference module, and divergences between them.
-- **Fora / Out of scope:** o aplicativo, o servidor e a infraestrutura (você pode relatar pelo mesmo contato, sem garantia de escopo); bibliotecas de terceiros (reporte aos mantenedores). / The app, the server and the infrastructure (you may report through the same contact, with no scope guarantee); third-party libraries (report to their maintainers).
+- E-mail: `security@felku.com.br`.
+- Relatório privado de vulnerabilidades do GitHub (aba Security deste repositório). Use este canal se não houver confirmação por e-mail em 72 horas.
+
+Inclua: descrição do problema, passos ou vetor para reproduzir, impacto segundo `MODELO-DE-AMEACA.md` e, se houver, uma proposta de correção.
+
+### Prazos
+
+- Confirmação de recebimento: até 72 horas.
+- Avaliação inicial e estimativa de correção: comunicadas após a confirmação.
+- Divulgação coordenada: até 90 dias a partir do relato, ou em data acordada com quem relatou.
+- Quem relatar recebe crédito na divulgação, se desejar.
+
+### Pesquisa de boa-fé
+
+Não tomaremos medidas legais contra pesquisa de boa-fé que respeite esta política: sem acesso a dados de terceiros, sem degradação de serviço e sem divulgação antes do prazo acordado.
+
+### Recompensa
+
+Não há programa de recompensa. Relatos não são remunerados.
+
+---
+
+## English
+
+### Scope
+
+In scope:
+
+- the specification (`docs/`) and the threat model;
+- the reference implementations (`src/`, `reference/`), the vectors (`vectors/`) and the tests (`test/`);
+- divergences between the specification, the implementations and the vectors.
+
+Out of scope:
+
+- the Felku Cloud apps, server and infrastructure. Reports about them may be sent through the same channels, without commitment to the timelines below;
+- third-party libraries such as `@noble/*`. Report to their maintainers.
+
+### How to report
+
+Do not open public issues for security flaws.
+
+- Email: `security@felku.com.br`.
+- GitHub private vulnerability reporting (Security tab of this repository). Use this channel if there is no email acknowledgement within 72 hours.
+
+Include: a description of the issue, steps or a vector to reproduce it, the impact under `MODELO-DE-AMEACA.md` and, if available, a proposed fix.
+
+### Timelines
+
+- Acknowledgement: within 72 hours.
+- Initial assessment and estimated fix date: sent after acknowledgement.
+- Coordinated disclosure: up to 90 days from the report, or on a date agreed with the reporter.
+- Reporters are credited in the disclosure if they wish.
+
+### Good-faith research
+
+We will not take legal action against good-faith research that follows this policy: no access to third-party data, no service degradation, and no disclosure before the agreed date.
+
+### Rewards
+
+There is no bug bounty program. Reports are not paid.
