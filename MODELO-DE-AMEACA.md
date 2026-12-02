@@ -1,55 +1,71 @@
 # Modelo de ameaça
 
-Este modelo vale para os formatos e módulos descritos em `docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md`. Ele diz contra quem a criptografia foi pensada e o que fica de fora. Auditável, não auditado: nada aqui foi confirmado por revisão independente.
+Aplica-se aos formatos de `docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md`. As referências a seções apontam para esse documento.
 
 ## Ativos
 
-- Conteúdo dos arquivos e das miniaturas.
-- Metadados: nome, pasta, datas, tipo, dimensões, duração.
-- A chave mestra (32 bytes), as 24 palavras e a chave reserva.
-- A relação entre itens da mesma conta (igualdade de conteúdo via `hash_conta`).
+| Ativo | Observação |
+|---|---|
+| Conteúdo dos arquivos e das miniaturas | |
+| Metadados: nome, pasta, caminho, datas, tipo, mime, dimensões, duração | |
+| Chave mestra (32 bytes), 24 palavras, chave reserva | equivalentes: cada uma dá acesso a todos os dados da conta |
+| Chaves de arquivo | uma por arquivo, compartilhada com a miniatura |
+| Relação entre itens da mesma conta | igualdade de conteúdo exposta por `hash_conta` |
 
-## Adversários considerados
+## Fronteiras de confiança
 
-1. **Quem lê o armazenamento** (provedor de objetos, vazamento de credenciais do armazenamento, cópia de versões antigas), sem acesso ao aparelho. Não deve conseguir abrir nenhum arquivo ou metadado.
-2. **Servidor curioso ou comprometido**, inclusive com a chave de serviço do banco. Lê tudo que o servidor lê, pode trocar linhas, metadados e envelopes, pode recusar ou atrasar respostas. Não deve conseguir ler arquivos enviados do celular nem fazer o aparelho aceitar um objeto adulterado sem erro.
-3. **Servidor ativo que tenta rebaixar** o esquema da proposta 1.3: trocar a chave pública registrada, entregar um envelope "só clássico", mover envelope entre objetos.
-4. **Quem grava dados hoje e quebra o X25519 no futuro** (computador quântico). Só importa para o selo v2 e para o que a proposta 1.3 trata.
-5. **Ladrão de celular bloqueado**, sem o código de desbloqueio.
+| Componente | Confiança | Conhece |
+|---|---|---|
+| Aparelho (aplicativo, Keychain ou Keystore) | confiável enquanto não comprometido | mestra e todas as subchaves |
+| Conta iCloud (iOS) | confiável; sincroniza a mestra | mestra |
+| Servidor e banco de dados | não confiável para confidencialidade do conteúdo enviado pelo aparelho | metadados da seção 13.1, embrulho YTRK, `pk_selo`; conteúdo em claro durante importações |
+| Armazenamento de objetos | não confiável | objetos cifrados e seus nomes |
+| Provedores de importação (Google Fotos, Dropbox, OneDrive) | fora do sistema | conteúdo em claro |
+| Rede | não confiável; protegida por TLS, fora do escopo | endereço IP, horários, volumes |
 
-## O que a criptografia tenta garantir
+## Adversários
 
-- **Confidencialidade** do conteúdo e dos metadados cifrados contra os adversários 1, 2 e 5.
-- **Integridade**: byte trocado, bloco reordenado, truncamento na fronteira de bloco, cabeçalho de outro objeto e envelope de outro item falham na abertura.
-- **Separação de contextos**: cada subchave tem rótulo próprio (`envelope`, `meta`, `metadados`, `dedup`, `selo`, `ancora`).
-- **Sem reuso de nonce**: nonce base de 8 bytes aleatórios mais contador de 32 bits por bloco; subchave única por geração nos metadados.
-- **Resistência a rebaixamento** na proposta 1.3: o leitor aceita exatamente o esquema registrado.
+| # | Adversário | Capacidade | Objetivo de segurança |
+|---|---|---|---|
+| A1 | Leitor do armazenamento | lê objetos e versões antigas; sem acesso ao aparelho | não obter conteúdo nem metadados cifrados |
+| A2 | Servidor curioso ou comprometido | lê e altera tudo que o servidor guarda, inclusive com a chave de serviço do banco; troca linhas, metadados e envelopes; recusa ou atrasa respostas | não ler arquivos enviados pelo aparelho; alteração de objetos existentes é detectada na abertura |
+| A3 | Servidor ativo contra a proposta 1.3 | substitui a pública registrada, oferece envelope somente X25519, move envelopes entre objetos | o leitor aceita apenas o esquema registrado (seção 10.7) |
+| A4 | Coleta agora, decifra depois | armazena dados hoje e dispõe no futuro de um computador quântico relevante | relevante para objetos v2 (seção 9.4); tratado pela proposta 1.3 |
+| A5 | Posse física de aparelho bloqueado | sem o código de desbloqueio | depende do armazenamento de chaves do sistema (seção 4.1) |
 
-## Fora do modelo (não protege)
+## Objetivos de segurança
 
-- Aparelho desbloqueado e comprometido; conta do iCloud comprometida (a mestra viaja pelas Chaves do iCloud).
-- Perda da chave: sem aparelho, chave reserva e 24 palavras, os arquivos não abrem. Não há recuperação pelo servidor.
-- Tamanho do objeto, datas, quantidade de itens, IP e padrão de acesso.
-- O servidor durante **importações** de Google Fotos, Dropbox e OneDrive: ele vê o arquivo em claro.
-- Servidor que fabrica itens importados: o selo HPKE em modo base não autentica o remetente.
-- Troca de metadados entre itens da mesma conta enquanto a conferência de `cab` não rodar no download.
+- Confidencialidade do conteúdo e dos metadados cifrados contra A1, A2 e A5, para arquivos enviados pelo aparelho.
+- Integridade: alteração de qualquer byte, reordenação de blocos, truncamento na fronteira de bloco, cabeçalho de outro objeto ou envelope de outro item causam falha na abertura (seções 5, 9.2 e 10.6).
+- Separação de domínio: cada subchave e cada derivação usam um rótulo próprio (seção 4.2).
+- Unicidade de nonce: nonce de bloco = nonce base aleatório de 8 bytes || contador de 32 bits, sob uma chave por arquivo (a miniatura compartilha a chave e precisa de nonce base próprio); nonce do envelope v1 e nonces de metadados aleatórios de 96 bits; no YTKE, chave e nonce derivados por HKDF de um segredo de KEM novo a cada selagem.
+- Resistência a rebaixamento na proposta 1.3 (seção 10.7).
+
+## Fora de escopo
+
+- Aparelho desbloqueado e comprometido; conta iCloud comprometida.
+- Perda simultânea do aparelho, da chave reserva e das 24 palavras. Não há recuperação pelo servidor.
+- Tamanho dos objetos, datas, quantidade de itens, endereço IP e padrão de acesso.
+- Conteúdo em claro no servidor durante importações (seção 13.2).
+- Fabricação de itens pelo servidor: o selo HPKE em modo base e o YTKE não autenticam o remetente.
+- Troca de metadados entre itens da mesma conta enquanto `cab` não for conferido no download (seção 6.2).
 - Transporte (TLS) e assinaturas de longa duração.
 
-## O que pedimos que tentem quebrar
+## Alvos para revisão
 
-1. Abrir um arquivo ou metadado sem a mestra, a chave reserva ou as 24 palavras, só com o que o servidor guarda.
-2. Fazer o leitor aceitar um objeto adulterado.
-3. Colisão ou reuso de nonce.
-4. Confusão entre usos das subchaves: algum par de contextos que dê a mesma chave.
-5. Aprender, pelo `hash_conta`, mais do que igualdade dentro da conta.
-6. Na proposta 1.3: rebaixar o esquema, explorar a ausência de compromisso de chave no AES-GCM do v1, o envelope fora da AAD, o combinador do KEM e a derivação do par ML-KEM a partir da mestra.
-7. Divergência entre implementações (TypeScript e a referência em `node:crypto`) tratando a mesma entrada de forma diferente.
+1. Obter conteúdo ou metadados sem a mestra, a chave reserva ou as 24 palavras, apenas com os dados guardados pelo servidor.
+2. Fazer um leitor aceitar um objeto alterado.
+3. Colisão ou reutilização de nonce.
+4. Dois contextos de derivação que produzam a mesma chave.
+5. Obter de `hash_conta` mais informação do que igualdade dentro da conta.
+6. Na proposta 1.3: rebaixamento de esquema; ausência de compromisso de chave no AES-GCM do v1; envelope fora da AAD dos blocos; o combinador; a derivação do par ML-KEM a partir da mestra.
+7. Entradas tratadas de forma diferente por `src/` e por `reference/`.
 
-## Perguntas abertas
+## Questões abertas
 
-- `@noble/post-quantum` não tem auditoria de terceiros: basta a conferência com vetores NIST e referência cruzada?
-- O combinador SHA3-256 e a ordem dos campos; o rótulo do KEM deveria incluir `user_id` e `uso`?
-- Derivar o par ML-KEM da mestra por HKDF-SHA256 (64 bytes = d || z) é aceitável?
-- `HMAC-SHA256(chave, rótulo || bytes 0-19 do núcleo)` basta como compromisso de chave do AES-GCM por bloco?
-- O núcleo imutável no reembrulho e o envelope fora da AAD dos blocos: há ataque de troca?
-- Chave reserva com 136 bits: subir para 160 ou 256?
+- `@noble/post-quantum` não tem auditoria independente. A conferência com os vetores NIST ACVP e a referência cruzada são suficientes?
+- Combinador SHA3-256 e ordem dos campos: o rótulo do KEM deveria incluir `user_id` e `uso`?
+- A derivação do par ML-KEM da mestra por HKDF-SHA256 (64 bytes = `d || z`) é aceitável?
+- `HMAC-SHA256(chave_arquivo, rótulo || núcleo[0..20))` é suficiente como compromisso de chave para o AES-GCM por bloco?
+- Com o núcleo imutável no reembrulho e o envelope fora da AAD dos blocos, existe ataque de substituição?
+- A chave reserva tem 136 bits de entropia. Convém aumentar para 160 ou 256 bits?
