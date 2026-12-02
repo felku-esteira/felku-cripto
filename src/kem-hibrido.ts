@@ -1,4 +1,4 @@
-// KEM híbrido X25519 + ML-KEM, YTPK v1 e YTKE v1 (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, seção 10). Proposta; não usado em produção.
+// KEM híbrido X25519 + ML-KEM, YTPK v1 e YTKE v1 (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, seção 10).
 // Sem E/S: não acessa rede, disco nem log.
 //
 // Primitivas externas: ML-KEM (NIST FIPS 203) de @noble/post-quantum, conferido contra vetores NIST ACVP em test/pq-kem.test.mjs;

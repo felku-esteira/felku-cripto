@@ -1,4 +1,4 @@
-// YTEC v3 (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, seção 10.6). Proposta; não usado em produção.
+// YTEC v3 (docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md, seção 10.6).
 // Objeto com envelope substituível. O envelope é um YTKE (kem-hibrido.ts). Os blocos seguem a v1/v2 (nonce `nonce base || u32(i)`,
 // AAD `cabeçalho || final`), com o núcleo de 52 bytes no lugar do cabeçalho.
 //

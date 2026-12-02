@@ -153,7 +153,7 @@ test("a mesma mestra e o mesmo original dão o mesmo hash_conta; outra mestra, o
   assert.notEqual(R.hashConta(plano, mestra, 2), V.hashConta.hmacHex, "outra geração");
 });
 
-test("kit: a mestra de 00..1f dá o vetor oficial do BIP39, nos dois idiomas, e volta", () => {
+test("kit: a mestra 00..1f dá as 24 palavras do vetor, nos dois idiomas, e volta", () => {
   assert.equal(V.kit.en.join(" "), "abandon amount liar amount expire adjust cage candy arch gather drum bullet absurd math era live bid rhythm alien crouch range attend journey unaware");
   for (const idioma of ["en", "pt"]) {
     const w = R.mestraParaPalavras(mestra, idioma);
