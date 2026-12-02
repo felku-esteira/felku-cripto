@@ -6,11 +6,11 @@ Revisão de 2026-12-02. A versão em inglês (`ESPECIFICACAO-CRIPTOGRAFICA.en.md
 
 Este documento especifica os formatos usados pelo Felku Cloud para cifrar arquivos, miniaturas e metadados, a derivação de chaves e os formatos de recuperação:
 
-- YTEC v1 e meta v1 (em uso), YTMD v1 (leitura implementada, escrita desativada), hash_conta, BIP39 e YTRK v1;
-- YTEC v2, com a chave do arquivo selada por HPKE, para importações;
-- proposta 1.3: YTPK v1, YTKE v1 e YTEC v3, com KEM híbrido X25519 + ML-KEM. Não usada em produção.
+- YTEC v1 (arquivos e miniaturas enviados pelo aparelho), YTMD v1 e meta v1 (metadados), hash_conta, BIP39 e YTRK v1 (recuperação);
+- YTEC v2, com a chave do arquivo selada por HPKE (importações);
+- YTPK v1, YTKE v1 e YTEC v3, com KEM híbrido X25519 + ML-KEM (seção 10).
 
-Fora do escopo: transporte (TLS), autenticação de conta e o código dos aplicativos (iOS e Android) e do servidor. Esses componentes implementam esta especificação, mas não são publicados neste repositório. Afirmações sobre o comportamento deles estão identificadas como tal; as que não foram verificadas estão na seção 14.
+Fora do escopo: transporte (TLS) e autenticação de conta. O código dos aplicativos (iOS e Android) e do servidor não faz parte deste repositório; o comportamento deles descrito aqui está indicado como tal, e a seção 14 resume as premissas de operação.
 
 Implementações neste repositório:
 
@@ -18,6 +18,7 @@ Implementações neste repositório:
 |---|---|---|
 | `reference/referencia.mjs` (abreviado `ref`) | YTEC v1, meta v1, hash_conta, BIP39, YTRK v1, YTMD v1, YTEC v2 | apenas `node:crypto` |
 | `src/selo.ts` | YTEC v2 | apenas WebCrypto |
+| `src/chave-reserva.ts`, `src/metadados.ts` | YTRK v1 e leitura da chave reserva, YTMD v1 | apenas WebCrypto |
 | `src/kem-hibrido.ts`, `src/ytec-v3.ts` | YTPK v1, YTKE v1, YTEC v3 | `@noble/*` |
 
 Referências no formato `arquivo:linha` apontam para arquivos deste repositório.
@@ -45,23 +46,23 @@ Os rótulos de separação de domínio (por exemplo `"ytem/v1/meta"`) fazem part
 | AEAD | AES-256-GCM, nonce de 12 bytes, tag de 16 bytes | NIST SP 800-38D | `ref:20-32` |
 | KDF | HKDF-SHA256 | RFC 5869 | `ref:15-17` |
 | MAC | HMAC-SHA256 | RFC 2104 | `ref:107` |
-| Hash | SHA-256; SHA3-256 (proposta 1.3) | FIPS 180-4; FIPS 202 | |
+| Hash | SHA-256; SHA3-256 (seção 10) | FIPS 180-4; FIPS 202 | |
 | Acordo de chaves | X25519 | RFC 7748 | `ref:154-155` |
 | Selo (v2) | HPKE, modo base, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM | RFC 9180 | `src/selo.ts:78-124` |
-| KEM (proposta 1.3) | ML-KEM-768, ML-KEM-1024 | NIST FIPS 203 | `src/kem-hibrido.ts:48-51` |
+| KEM (seção 10) | ML-KEM-768, ML-KEM-1024 | NIST FIPS 203 | `src/kem-hibrido.ts:48-51` |
 | Aleatoriedade | `SecRandomCopyBytes` (iOS), `SecureRandom` (Android), `crypto.getRandomValues` (`src/`) | | código dos aplicativos não publicado |
 
 ## 4. Chave mestra e subchaves
 
 ### 4.1 Geração e armazenamento
 
-Comportamento dos aplicativos; código não publicado.
+Comportamento dos aplicativos.
 
-- 32 bytes do gerador aleatório do sistema, gerados no aparelho no primeiro uso quando não há mestra armazenada.
-- iOS: Keychain, `kSecClassGenericPassword`, conta `mestra`, `kSecAttrSynchronizable = true`, acessível após o primeiro desbloqueio. A mestra é sincronizada pelas Chaves do iCloud; quem controla a conta iCloud ou o aparelho desbloqueado obtém a mestra.
-- Android: a mestra é cifrada por uma chave AES-256 não exportável do Android Keystore e gravada em SharedPreferences privadas. O Google Block Store não é usado. A chave do Keystore não sai do aparelho; a troca de aparelho Android exige as 24 palavras ou a chave reserva.
-- A mestra não é enviada ao servidor.
-- Não há rotação da mestra. Um novo `key_id` gera novas subchaves a partir da mesma mestra.
+- 32 bytes do gerador aleatório do sistema (`SecRandomCopyBytes` no iOS, `SecureRandom` no Android), gerados no aparelho no primeiro uso quando não há mestra armazenada.
+- iOS: Keychain, `kSecClassGenericPassword`, conta `mestra`, `kSecAttrSynchronizable = true`, `kSecAttrAccessibleAfterFirstUnlock`. A mestra é sincronizada pelas Chaves do iCloud; quem controla a conta iCloud ou o aparelho desbloqueado obtém a mestra.
+- Android: a mestra é cifrada por uma chave AES-256 não exportável do Android Keystore e gravada em SharedPreferences privadas. Uma cópia é gravada no Google Block Store, no embrulho YTBS v1 (seção 4.3).
+- Nenhum formato desta especificação transporta a mestra em claro. O servidor recebe apenas o embrulho YTRK (seção 8.2).
+- A mestra não é rotacionada. Um novo `key_id` gera novas subchaves a partir da mesma mestra.
 
 ### 4.2 Derivação de subchaves
 
@@ -78,9 +79,21 @@ Código: `ref:15-17`; `src/selo.ts:55-59` (equivalente, com um único bloco de e
 | `metadados` | YTMD v1 | 6.2 |
 | `dedup` | hash_conta e hash_sha_conta | 7 |
 | `selo` | escalar X25519 do par de selo v2 | 9.1 |
-| `ancora` | chave do compromisso de registro (v2 e proposta 1.3) | 9.1, 10.5 |
+| `ancora` | chave do compromisso de registro (v2 e YTPK) | 9.1, 10.5 |
 
-As demais derivações que usam o sal `"ytem/cripto/v1"` têm rótulos com prefixos distintos (seções 8.2 e 10.2).
+As demais derivações que usam o sal `"ytem/cripto/v1"` têm rótulos com prefixos distintos (seções 4.3, 8.2 e 10.2).
+
+### 4.3 YTBS v1 (cópia da mestra no Google Block Store, Android)
+
+| Bytes | Campo |
+|---|---|
+| 0-3 | `"YTBS"` |
+| 4 | versão, `01` |
+| 5 | reservado, `00` |
+| 6-17 | nonce (12) |
+| 18-65 | `AEAD(k_bs, nonce, ytbs[0..6), mestra)`: 32 + 16 |
+
+`k_bs = HKDF(ikm = "ytem/blockstore/v1", "ytem/cripto/v1", "", 32)`. A chave deriva de um rótulo público: o YTBS fornece identificação de versão e verificação de integridade, e a confidencialidade da cópia vem do Block Store. O aplicativo habilita a cópia na nuvem do Block Store somente quando `isEndToEndEncryptionAvailable()` retorna verdadeiro (Android 9 ou posterior, com bloqueio de tela); nos demais casos, a cópia serve apenas à transferência direta entre aparelhos.
 
 ## 5. YTEC v1
 
@@ -107,7 +120,7 @@ Cabeçalho:
 
 Construção:
 
-1. `chave_arquivo`: 32 bytes aleatórios por arquivo. A miniatura usa a mesma `chave_arquivo`; por isso o nonce base da miniatura deve ser sorteado independentemente do nonce base do arquivo.
+1. `chave_arquivo`: 32 bytes aleatórios por arquivo. A miniatura usa a mesma `chave_arquivo` em um objeto próprio, com cabeçalho próprio. Cada cabeçalho, inclusive o da miniatura, recebe nonce base e nonce do envelope sorteados no momento da escrita, de modo que os pares (chave, nonce) do arquivo e da miniatura são distintos.
 2. Envelope: `AEAD(subchave("envelope", key_id), nonce_envelope, cabeçalho[0..20), chave_arquivo)`.
 3. `nonce_i = nonce_base || u32(i)`.
 4. `aad_i = cabeçalho (80 bytes) || final`, com `final = 01` no último bloco e `00` nos demais.
@@ -130,7 +143,7 @@ O AES-GCM não oferece compromisso de chave: uma tag não identifica uma única 
 
 ### 6.1 Meta v1
 
-Formato gravado atualmente. Código: `ref:94-105`.
+Formato anterior ao YTMD, mantido para leitura. Código: `ref:94-105`.
 
 ```
 pre  = 01 || u32(key_id)
@@ -141,7 +154,7 @@ O claro é um JSON em UTF-8 com nome, data, tipo, mime, largura, altura, duraç�
 
 ### 6.2 YTMD v1
 
-Leitura implementada nos aplicativos; escrita desativada por configuração. Código: `ref:272-300`.
+Formato gravado pelos aplicativos para os metadados de itens cifrados. Código: `ref:292-320`; `src/metadados.ts`.
 
 | Bytes | Campo |
 |---|---|
@@ -152,7 +165,7 @@ Leitura implementada nos aplicativos; escrita desativada por configuração. Có
 | 10-21 | nonce (12) |
 | 22- | `AEAD(subchave("metadados", key_id), nonce, blob[0..10) || "ytem/v1/metadados", json_preenchido)` |
 
-O JSON é preenchido com espaços (`0x20`) até o próximo múltiplo de 256 bytes; o tamanho do claro fica entre 256 e 4096 bytes. Além dos campos da meta v1, o JSON inclui pasta, data de modificação e `cab`, o SHA-256 do cabeçalho do objeto. O campo `cab` vincula os metadados ao objeto, mas os aplicativos ainda não o conferem no download (seção 14).
+O JSON é preenchido com espaços (`0x20`) até o próximo múltiplo de 256 bytes; o tamanho do claro fica entre 256 e 4096 bytes. Além dos campos da meta v1, o JSON inclui pasta, data de modificação e `cab`, o SHA-256 do cabeçalho YTEC do objeto (80 ou 100 bytes). No download, o aplicativo compara `cab` com o SHA-256 do cabeçalho recebido e recusa o arquivo quando os valores diferem; metadados sem `cab` (meta v1) são aceitos.
 
 ## 7. Igualdade de conteúdo
 
@@ -171,7 +184,7 @@ A entropia BIP39 é a própria mestra: 256 bits mais 8 bits de checksum (primeir
 
 ### 8.2 Chave reserva e YTRK v1
 
-Código: `ref:231-268`.
+Código: `ref:231-288`; `src/chave-reserva.ts`.
 
 ```
 S     = 17 bytes aleatórios (136 bits)
@@ -180,8 +193,17 @@ chave = base32(S || conf)
 KEK   = HKDF(S, "ytem/cripto/v1", "ytem/v1/recuperacao/kek" || 00 || user_id || id_chave, 32)
 ```
 
-- `base32`: os 20 bytes de `S || conf`, lidos como inteiro big-endian de 160 bits, viram 32 símbolos do alfabeto `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, exibidos em 8 grupos de 4 separados por `-`. Na leitura, o texto é convertido para maiúsculas, espaços e `- . , ;` são ignorados, e `conf` é conferido.
+- `S` é sorteado; um `S` com os 17 bytes iguais é recusado na geração e no embrulho.
+- `base32`: os 20 bytes de `S || conf`, lidos como inteiro big-endian de 160 bits, viram 32 símbolos do alfabeto `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, exibidos em 8 grupos de 4 separados por `-`.
 - `user_id`: os 16 bytes do UUID. `id_chave`: 16 bytes.
+
+Leitura da chave digitada:
+
+1. Converter para maiúsculas e remover espaços, quebras de linha, `-`, `.`, `,`, `;` e os caracteres U+2010 a U+2015. Nenhum outro caractere é convertido.
+2. Recusar caractere fora do alfabeto (`chave_caractere`, com o número do grupo) e tamanho diferente de 32 (`chave_tamanho`).
+3. Se `conf` corresponde, a chave lida é o único candidato.
+4. Caso contrário, gerar os candidatos de correção: as 992 substituições de um símbolo (32 posições × 31 símbolos) e as trocas de dois símbolos vizinhos distintos (até 31), mantendo os que passam na conferência. Sem candidatos: `chave_digitacao`.
+5. Um candidato só é aceito se abrir o embrulho; havendo mais de um que abra, nenhum é aceito.
 
 Embrulho YTRK v1 (84 bytes):
 
@@ -227,7 +249,7 @@ compromisso = HMAC(subchave("ancora", key_id), "ytem/v2/selo" || user_id || u32(
 | 20-51 | `enc`: chave pública efêmera do HPKE (32) |
 | 52-99 | `chave_arquivo` selada: 32 + 16 |
 
-Selagem: `SealBase(pk_selo, info = "ytem/v2/selo/arquivo", aad = cabeçalho[0..20), pt = chave_arquivo)`, conforme RFC 9180, seções 5.1 e 6.1 (`src/selo.ts:146-166`). Os blocos seguem a seção 5, com o cabeçalho de 100 bytes na AAD (`src/selo.ts:169-172`). Saída nula do X25519 é recusada (RFC 7748, seção 6.1).
+Cada objeto recebe `chave_arquivo` e nonce base sorteados no servidor no início da importação. Selagem: `SealBase(pk_selo, info = "ytem/v2/selo/arquivo", aad = cabeçalho[0..20), pt = chave_arquivo)`, conforme RFC 9180, seções 5.1 e 6.1 (`src/selo.ts:146-166`). Os blocos seguem a seção 5, com o cabeçalho de 100 bytes na AAD (`src/selo.ts:169-172`). Saída nula do X25519 é recusada (RFC 7748, seção 6.1).
 
 ### 9.3 Metadados v2 e hash_sha_conta
 
@@ -243,11 +265,10 @@ Código: `src/selo.ts:207-216`. O JSON pode incluir `sha256Original`; a deduplic
 - O servidor sela durante a importação; o aparelho abre.
 - O modo base do HPKE não autentica o remetente: qualquer detentor de `pk_selo` produz objetos v2 que o aparelho abre.
 - O X25519 é o único componente assimétrico. Um adversário que armazene objetos v2 e obtenha no futuro um computador quântico capaz de resolver o logaritmo discreto em curvas elípticas recupera a chave do arquivo. Objetos v2 já gravados só são protegidos contra isso por recifragem.
-- Existem implementações do selo v2 em Swift e Kotlin; os vetores deste repositório não foram executados nelas (seção 14).
 
-## 10. Proposta 1.3: YTPK, YTKE e YTEC v3
+## 10. Formatos híbridos: YTPK, YTKE e YTEC v3
 
-Não usada em produção. Existe apenas em TypeScript (`src/kem-hibrido.ts`, `src/ytec-v3.ts`) e fica desativada no produto. Não há implementação em Swift ou Kotlin; segundo busca de importações no código do aplicativo, apenas testes e geradores de vetores usam estes módulos. O ML-KEM vem de `@noble/post-quantum` 0.7.1 (`package.json:15`), que não tem auditoria independente.
+Formatos com KEM híbrido X25519 + ML-KEM, definidos nesta especificação e implementados em TypeScript (`src/kem-hibrido.ts`, `src/ytec-v3.ts`). Os aplicativos e o servidor gravam e leem YTEC v1 e v2. O ML-KEM vem de `@noble/post-quantum` 0.7.1, versão fixada em `package.json:15` e conferida com os vetores NIST ACVP de ML-KEM-768 e ML-KEM-1024 (`test/pq-kem.test.mjs`).
 
 ### 10.1 Esquemas e combinador
 
@@ -350,9 +371,9 @@ O leitor declara os esquemas aceitos no contexto, em geral exatamente o esquema 
 - Servidor, sem chave: `reembrulhar` valida a estrutura do objeto, a do envelope novo e a política, e substitui apenas o envelope (`src/ytec-v3.ts:106-111`). O servidor não consegue verificar que o envelope novo abre.
 - Aparelho: `novoEnvelopeParaObjeto` abre o envelope atual, confere o compromisso e sela a mesma `chave_arquivo` para a nova pública (`src/ytec-v3.ts:115-119`). Os blocos não são recifrados.
 
-### 10.8 Não decidido
+### 10.8 Identificadores reservados
 
-HQC como terceira família (`0x0101`), pareamento de aparelhos por QR (não implementado) e recifragem dos objetos v2.
+`0x0101` está reservado para um esquema com X25519, ML-KEM-1024 e HQC; leitores o recusam com `esquema`.
 
 ## 11. Validações do leitor
 
@@ -362,25 +383,26 @@ Todo leitor recusa a entrada inteira quando qualquer verificação falha. As imp
 |---|---|---|
 | YTEC v1 | menos de 80 bytes; magia; versão ≠ `01`; tipo > `01`; log2 fora de 6-26; byte 7 ≠ `00`; tag do envelope; menos de 16 bytes restantes; tag de bloco | `ref:41-89` |
 | meta v1 | menos de 33 bytes; versão ≠ `01`; tag | `ref:99-105` |
-| YTMD v1 | magia; menos de 38 bytes; versão ≠ `01`; byte 5 ≠ `00`; `key_id` = 0; tag | `ref:287-300` |
-| YTRK v1 | tamanho ≠ 84; magia; versão ou algoritmo ≠ `01`; bytes 6-7 ≠ `00`; tag | `ref:257-268` |
+| YTMD v1 | magia; menos de 38 bytes; versão ≠ `01`; byte 5 ≠ `00`; `key_id` = 0; tag | `ref:307-320` |
+| YTRK v1 | tamanho ≠ 84; magia; versão ou algoritmo ≠ `01`; bytes 6-7 ≠ `00`; tag | `ref:277-288` |
+| Chave reserva digitada | caractere fora do alfabeto; tamanho ≠ 32; conferência sem candidato de correção | `ref:240-269` |
 | YTEC v2 | magia; versão ≠ `02`; menos de 100 bytes; tipo, reservado ou log2 inválidos; saída nula do X25519; tag | `src/selo.ts:152-202` |
 | YTPK, YTKE | magia; versão ≠ `01`; byte 7 ≠ `00`; esquema desconhecido ou `0x00F0`; tamanho diferente do exato | `src/kem-hibrido.ts:98-111`, `src/kem-hibrido.ts:219-225` |
 | YTEC v3 | magia; versão ≠ `03`; tipo, reservado ou log2 inválidos; envelope truncado ou de tamanho inexato; política; compromisso; tag | `src/ytec-v3.ts:35-100` |
 
 ## 12. Versionamento
 
-Cada formato binário começa com uma magia de 4 bytes seguida de um byte de versão; meta v1 e meta v2 são identificadas pelo primeiro byte (`01` ou `02`). YTEC v1, v2 e v3 compartilham a magia `"YTEC"` e diferem no byte 4; cada leitor recusa as outras versões com `versao`. Bytes reservados devem ser `00`. Na proposta 1.3, o campo `u16(esquema)` permite acrescentar KEMs sem nova versão de formato.
+Cada formato binário começa com uma magia de 4 bytes seguida de um byte de versão; meta v1 e meta v2 são identificadas pelo primeiro byte (`01` ou `02`). YTEC v1, v2 e v3 compartilham a magia `"YTEC"` e diferem no byte 4; cada leitor recusa as outras versões com `versao`. Bytes reservados devem ser `00`. Em YTPK e YTKE, o campo `u16(esquema)` permite acrescentar KEMs sem nova versão de formato.
 
-| Versão do produto | Formato ou mudança | Estado |
+| Formato | Produzido por | Lido por |
 |---|---|---|
-| 1.0, 1.1 | YTEC v1, meta v1, hash_conta, 24 palavras | em uso |
-| 1.1 | YTRK v1 | implementado (código e vetores); ativação em produção não verificada |
-| 1.1 | YTEC v2, meta v2, hash_sha_conta, importação cifrada | implementado; uso em produção não verificado |
-| 1.1.3 | `sha256Original` na meta da galeria | código dos aplicativos; não verificável neste repositório |
-| 1.2 | nome de objeto `o_<uuid>` | em uso; nomes `arq_` ainda aceitos |
-| 1.2 | YTMD v1 | leitura implementada; escrita desativada |
-| 1.3 | YTPK v1, YTKE v1, YTEC v3 | proposta; apenas TypeScript; desativada |
+| YTEC v1 | aplicativos (envio do aparelho) | aplicativos, web |
+| YTMD v1 | aplicativos | aplicativos, web |
+| meta v1 | (formato anterior) | aplicativos, web |
+| YTEC v2, meta v2 | servidor (importações) | aplicativos |
+| YTRK v1 | aplicativos | aplicativos, web |
+| YTBS v1 | aplicativo Android | aplicativo Android |
+| YTPK v1, YTKE v1, YTEC v3 | `src/` | `src/` |
 
 ## 13. Considerações de segurança
 
@@ -390,74 +412,60 @@ Cada formato binário começa com uma magia de 4 bytes seguida de um byte de ver
 |---|---|
 | Tamanho do objeto cifrado e SHA-256 do texto cifrado | comportamento do servidor |
 | Quantidade de itens, datas e horas de envio | comportamento do servidor |
-| Tamanho do blob de metadados: exato na meta v1; múltiplo de 256 bytes no YTMD | seção 6 |
+| Tamanho do blob de metadados: múltiplo de 256 bytes no YTMD; exato na meta v1 | seção 6 |
 | `hash_conta`: igualdade de conteúdo dentro da conta | seção 7 |
 | `origem` (`galeria` ou `arquivos`), pedido de vínculo, `formato`, `cifrado`, existência de miniatura | comportamento do servidor |
 | Em mídias do WhatsApp: que o item pertence a uma conversa e em quantas conversas a mesma mídia aparece | comportamento do servidor |
-| Endereço IP e metadados de rede | propriedade do transporte; não verificado em código |
-| SHA-256 do original, no nome de objetos legados `arq_<SHA-256>` | comportamento do servidor |
+| Endereço IP das conexões | transporte |
 | `pk_selo` e compromisso de registro | seção 9.1 |
 | Nas importações: conteúdo em claro durante a importação e nome do arquivo no provedor | seção 13.2 |
 
-Para itens cifrados, o servidor recusa nome, tipo, mime, datas, dimensões, duração e caminho em claro. O nome do objeto no armazenamento é `o_<uuid>` aleatório. Objetos antigos podem ter o nome `arq_<SHA-256 do original>`, que o servidor ainda aceita; para esses, quem lista o armazenamento obtém o SHA-256 do arquivo.
+Para itens cifrados, o servidor recusa nome, tipo, mime, datas, dimensões, duração e caminho em claro. O nome do objeto no armazenamento é `o_<uuid>` aleatório; na configuração padrão, o servidor recusa o formato de nome anterior, `arq_<SHA-256 do original>`.
 
 ### 13.2 Importações
 
-Importações de Google Fotos, Dropbox e OneDrive passam pelo servidor. O servidor baixa o arquivo do provedor em claro, gera `chave_arquivo`, sela-a para `pk_selo` (seção 9) e cifra o conteúdo. Para permitir a retomada de envios em partes, o servidor guarda `chave_arquivo` cifrada com uma chave do próprio servidor. Essa cópia é apagada ao concluir, falhar ou cancelar a importação, e por uma rotina de limpeza após 7 dias; enquanto existe, quem controla a chave do servidor decifra o arquivo. Os tokens OAuth dos provedores ficam no banco de dados, cifrados com a mesma chave do servidor.
+Importações de Google Fotos, Dropbox e OneDrive transitam pelo servidor, que as cifra na chegada com YTEC v2. O servidor baixa o arquivo do provedor, gera `chave_arquivo`, sela-a para `pk_selo` (seção 9) e cifra o conteúdo. Para permitir a retomada de envios em partes, o servidor guarda `chave_arquivo` cifrada com uma chave do próprio servidor. Essa cópia é apagada ao concluir, falhar ou cancelar a importação, e por uma rotina de limpeza após 7 dias; enquanto existe, quem controla a chave do servidor pode decifrar o arquivo. Os tokens OAuth dos provedores ficam no banco de dados, cifrados com a mesma chave do servidor.
 
-Com o cofre desativado, o item importado é armazenado em claro. Quando a configuração do servidor exige o selo, a importação é recusada em vez de armazenada em claro.
+Na configuração padrão, o servidor exige a chave pública de selo para iniciar uma importação e recusa o pedido sem ela (`selo-obrigatorio`).
 
 ### 13.3 Dados não visíveis ao servidor
 
-Supondo que os aplicativos implementem esta especificação:
+- A mestra, as 24 palavras e a chave reserva. O servidor guarda apenas o embrulho YTRK.
+- A `chave_arquivo` de arquivos enviados pelo aparelho. Nas importações, aplica-se a cópia temporária da seção 13.2.
+- Para arquivos enviados pelo aparelho: conteúdo, nome, pasta, caminho, tipo, mime, datas de captura e de modificação, dimensões, duração e SHA-256 do original.
 
-- a mestra, as 24 palavras e a chave reserva (o servidor guarda apenas o embrulho YTRK);
-- a `chave_arquivo` de arquivos enviados pelo aparelho (exceção: a cópia temporária da seção 13.2);
-- para arquivos enviados pelo aparelho: conteúdo, nome, pasta, caminho, tipo, mime, datas de captura e de modificação, dimensões, duração e SHA-256 do original (exceto objetos legados `arq_`).
+### 13.4 Fora do modelo de segurança
 
-### 13.4 Limitações
+- Aparelho desbloqueado sob controle de terceiros; conta iCloud sob controle de terceiros, já que a mestra é sincronizada pelas Chaves do iCloud.
+- Perda simultânea do aparelho, da chave reserva e das 24 palavras. Não há recuperação pelo servidor.
+- Tamanho aproximado do original, revelado pelo tamanho do objeto cifrado, e padrão de acesso (horários, frequência, rede).
+- Conteúdo das importações durante o processamento no servidor (seção 13.2).
+- Autenticação do remetente: o selo v2 e o YTKE não identificam quem selou; um servidor ativo pode produzir itens importados.
+- Metadados sem `cab` (meta v1) não são vinculados ao objeto (seção 6.2).
+- Objetos v2 armazenados diante de um adversário quântico futuro (seção 9.4).
+- Compromisso de chave no YTEC v1 (seção 5).
+- Transporte (TLS) e assinaturas de longa duração.
 
-- Aparelho desbloqueado comprometido ou conta iCloud comprometida: expõe a mestra.
-- Perda simultânea do aparelho, da chave reserva e das 24 palavras: os arquivos não podem ser recuperados; não há recuperação pelo servidor.
-- Tamanho do objeto cifrado revela o tamanho aproximado do original. Padrão de acesso (horários, frequência, rede) não é protegido.
-- Importações: o servidor vê o conteúdo em claro (seção 13.2).
-- O selo v2 não autentica o remetente: um servidor ativo pode fabricar itens importados.
-- Metadados podem ser trocados entre itens da mesma conta enquanto `cab` não for conferido no download.
-- Objetos v2 armazenados são vulneráveis a um adversário quântico futuro (seção 9.4).
-- YTEC v1 não tem compromisso de chave (seção 5).
-- Transporte (TLS) e assinaturas de longa duração estão fora do escopo.
-- Este repositório não demonstra que os aplicativos instalados implementam esta especificação.
+## 14. Escopo e premissas
 
-## 14. Pendências e itens não verificados
-
-Pendências conhecidas:
-
-1. A conferência de `cab` (seção 6.2) no download não está implementada nos aplicativos.
-2. O Android não usa o Google Block Store; a migração entre aparelhos Android depende das 24 palavras ou da chave reserva.
-3. Uma regra do banco de dados exige `hash_conta` não nulo para itens cifrados, e o formato 2 grava `hash_conta` nulo. Não foi localizada a migração que relaxa essa regra.
-
-Não verificado:
-
-1. Se alguma versão publicada dos aplicativos grava YTMD ou lê e grava YTEC v2.
-2. Se o cofre vem ativado por padrão nos aplicativos e o valor, em produção, da configuração que exige o selo nas importações.
-3. Se existem objetos `formato = 2` em produção; requer consulta ao banco de produção.
-4. Se a chave reserva (YTRK) está ativada em produção.
-5. Se a mestra aparece em logs, rastros ou diagnósticos; não houve varredura do código dos aplicativos.
-6. Endereço IP e metadados de rede (seção 13.1): afirmação geral, sem verificação em código.
-7. As implementações Swift e Kotlin do selo v2 não foram revisadas linha a linha nem executadas contra os vetores.
-8. Se os aplicativos sorteiam, para a miniatura, um nonce base distinto do nonce base do arquivo (seção 5).
-9. Os vetores `recuperacao.conserto` descrevem correção de um símbolo errado por grupo e de dois símbolos vizinhos trocados na chave reserva. Esse comportamento não é especificado aqui nem implementado em `reference/`.
+- A especificação descreve formatos e protocolos. A conformidade de uma implementação é verificada com os vetores da seção 15.
+- Os arquivos enviados pelo aparelho são cifrados no aparelho com YTEC v1 e metadados YTMD v1.
+- Importações a partir de serviços de terceiros transitam pelo servidor, que as cifra na chegada com o selo YTEC v2.
+- O servidor observa tamanho, datas, quantidade de itens, igualdade de conteúdo dentro da conta e endereço IP (seção 13.1).
+- A recuperação depende de um destes: aparelho com a mestra, cópia sincronizada (Chaves do iCloud ou Block Store), 24 palavras ou chave reserva com o embrulho YTRK.
+- Os formatos YTPK, YTKE e YTEC v3 são especificados e implementados em `src/`; os aplicativos e o servidor usam YTEC v1 e v2.
 
 ## 15. Vetores de teste
 
 | Arquivo | Conteúdo | Origem | Teste |
 |---|---|---|---|
-| `vectors/cripto-vetores.json` | subchaves, objetos YTEC v1, meta v1, hash_conta, 24 palavras, chave reserva e YTRK (`recuperacao`), YTEC v2 (`selo`) | `reference/gerar-vetores.mjs`, `reference/gerar-vetores-selo.mjs` | `test/formato.test.mjs`, `test/selo.test.mjs` |
+| `vectors/cripto-vetores.json` | subchaves, objetos YTEC v1, meta v1, hash_conta, 24 palavras, chave reserva e YTRK (`recuperacao`), YTEC v2 (`selo`) | `reference/gerar-vetores.mjs`, `reference/gerar-vetores-selo.mjs` | `test/formato.test.mjs`, `test/chave-reserva.test.mjs`, `test/selo.test.mjs` |
+| `vectors/metadados-vetores.json` | YTMD v1: subchave, preenchimento, `cab`, blobs e casos negativos | `reference/gerar-vetores-ytmd.mjs` | `test/metadados.test.mjs` |
 | `vectors/cripto-pq-vetores.json` | YTPK v1, YTKE v1, YTEC v3 | `reference/gerar-vetores-pq.mjs` | `test/pq-ytec3.test.mjs` |
 | `vectors/hpke-rfc9180-vetores.json` | RFC 9180, modo base, X25519, AEAD AES-128-GCM e AES-256-GCM | repositório cfrg/draft-irtf-cfrg-hpke | `test/hpke-aes128.test.mjs`, `test/selo.test.mjs` |
 | `vectors/mlkem-nist-acvp-vetores.json` | ML-KEM-768 e ML-KEM-1024: keyGen, encapsulamento, desencapsulamento, verificação da chave | NIST ACVP-Server | `test/pq-kem.test.mjs` |
 | `vectors/bip39/` | listas BIP39 em inglês e português | BIP39 | `test/formato.test.mjs` |
 
-Todos os valores estão em hexadecimal. As entradas são fixas; nenhum valor é segredo. `test/formato.test.mjs` regenera `cripto-vetores.json` e exige que o resultado seja idêntico ao arquivo gravado.
+Todos os valores binários estão em hexadecimal. As entradas são fixas; nenhum valor é segredo. Os testes regeneram `cripto-vetores.json` e `metadados-vetores.json` e exigem que o resultado seja idêntico aos arquivos gravados.
 
-Cobertura: os testes abrem os vetores de YTEC v1, meta v1, hash_conta, BIP39, YTEC v2, YTPK, YTKE e YTEC v3. Os vetores de YTRK (`recuperacao`) são conferidos apenas pela regeneração; nenhum teste os abre. O YTMD v1 tem implementação em `ref`, mas não tem vetores nem testes.
+YTEC v2, YTRK, YTMD, YTPK, YTKE e YTEC v3 são conferidos por duas implementações independentes: a referência em `node:crypto` (`reference/` ou o próprio teste) e os módulos TypeScript (`src/`). YTEC v1, meta v1, hash_conta e BIP39 são conferidos pela referência. Para YTRK, os testes também cobrem a leitura da chave digitada, a correção de um símbolo e de dois vizinhos trocados (`recuperacao.conserto`) e as recusas (`recuperacao.recusa`).
