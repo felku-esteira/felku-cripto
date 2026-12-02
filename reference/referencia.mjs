@@ -237,8 +237,9 @@ export function chaveReserva(s) {
   for (let i = 0; i < 32; i++) { r = ALFABETO_RESERVA[Number(n & 31n)] + r; n >>= 5n; }
   return r.match(/.{4}/g).join("-");
 }
+export const limparChaveReserva = (texto) => texto.toUpperCase().replace(/[\s\-.,;\u2010-\u2015]/g, "");
 export function sDaChaveReserva(texto) {
-  const t = texto.toUpperCase().replace(/[\s\-.,;]/g, "");
+  const t = limparChaveReserva(texto);
   if (t.length !== 32) throw new Error("chave_tamanho");
   let n = 0n;
   for (const ch of t) { const v = ALFABETO_RESERVA.indexOf(ch); if (v < 0) throw new Error("chave_caractere"); n = (n << 5n) | BigInt(v); }
@@ -246,6 +247,25 @@ export function sDaChaveReserva(texto) {
   const s = b.subarray(0, 17);
   if (!conferenciaReserva(s).equals(b.subarray(17))) throw new Error("chave_digitacao");
   return s;
+}
+// Correção de digitação (especificação, seção 8.2): quando a conferência falha, candidatos com um símbolo substituído (32 x 31) ou com dois
+// símbolos vizinhos trocados (31), mantidos apenas os que passam na conferência. A aceitação exige que exatamente um abra o embrulho.
+const conferenciaPassa = (simbolos) => { try { sDaChaveReserva(simbolos); return true; } catch { return false; } };
+export function candidatosReserva(simbolos) {
+  const vistos = new Set([simbolos]), r = [];
+  const tentar = (c, pos) => { if (!vistos.has(c)) { vistos.add(c); if (conferenciaPassa(c)) r.push({ simbolos: c, grupo: Math.floor(pos / 4) + 1 }); } };
+  for (let i = 0; i < 32; i++) for (const ch of ALFABETO_RESERVA) if (ch !== simbolos[i]) tentar(simbolos.slice(0, i) + ch + simbolos.slice(i + 1), i);
+  for (let i = 0; i < 31; i++) if (simbolos[i] !== simbolos[i + 1]) tentar(simbolos.slice(0, i) + simbolos[i + 1] + simbolos[i] + simbolos.slice(i + 2), i);
+  return r;
+}
+// Leitura completa: caractere fora do alfabeto, tamanho, conferência e, se ela falhar, candidatos de correção.
+export function lerChaveReserva(texto) {
+  const t = limparChaveReserva(texto);
+  for (let i = 0; i < t.length; i++) if (!ALFABETO_RESERVA.includes(t[i])) return { codigo: "chave_caractere", grupo: Math.floor(i / 4) + 1 };
+  if (t.length !== 32) return { codigo: "chave_tamanho" };
+  if (conferenciaPassa(t)) return { candidatos: [{ simbolos: t, grupo: null }] };
+  const c = candidatosReserva(t);
+  return c.length ? { candidatos: c } : { codigo: "chave_digitacao" };
 }
 const uidBytes = (uuid) => Buffer.from(uuid.replace(/-/g, ""), "hex");
 export const kekReserva = (s, userId, idChave) =>
