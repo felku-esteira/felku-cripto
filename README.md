@@ -21,7 +21,7 @@ Especificação dos formatos de criptografia do Felku Cloud, vetores de teste e 
 | `vectors/` | Vetores em JSON, incluindo os oficiais do RFC 9180 e do NIST ACVP (ML-KEM) |
 | `test/` | Testes que rodam os vetores e tentam adulterar cada byte |
 
-**Escopo.** Este repositório publica a especificação e os artefatos de verificação do formato de criptografia. Os aplicativos (iOS e Android) e o servidor são produtos proprietários que implementam esta especificação e ficam fora do escopo desta publicação. O YTEC v1 é implementado nativamente nos aplicativos; aqui ele é verificado pela implementação independente em `node:crypto` e pelos vetores. Os identificadores `ytem/...` são rótulos de domínio do protocolo, fixados por compatibilidade com dados já gravados.
+**Escopo.** Este repositório publica a especificação e os artefatos de verificação do formato de criptografia. Os aplicativos (iOS e Android) e o servidor são produtos proprietários que implementam esta especificação e ficam fora do escopo desta publicação. O YTEC v1 é implementado nativamente nos aplicativos; aqui ele é verificado pela implementação independente em `node:crypto` e pelos vetores. Os rótulos de domínio do protocolo usam um prefixo legado, fixado por compatibilidade com dados já gravados.
 
 ### Como auditar em 3 passos
 
@@ -64,7 +64,7 @@ Specification of the Felku Cloud encryption formats, test vectors and a TypeScri
 | `vectors/` | JSON vectors, including the official RFC 9180 and NIST ACVP (ML-KEM) ones |
 | `test/` | Tests that run the vectors and tamper with every byte |
 
-**Scope.** This repository publishes the specification and the verification artifacts of the encryption format. The apps (iOS and Android) and the server are proprietary products that implement this specification and are outside the scope of this publication. YTEC v1 is implemented natively in the apps; here it is verified by the independent `node:crypto` implementation and the vectors. The `ytem/...` identifiers are protocol domain-separation labels, fixed for compatibility with data already written.
+**Scope.** This repository publishes the specification and the verification artifacts of the encryption format. The apps (iOS and Android) and the server are proprietary products that implement this specification and are outside the scope of this publication. YTEC v1 is implemented natively in the apps; here it is verified by the independent `node:crypto` implementation and the vectors. The protocol's domain-separation labels use a legacy prefix, fixed for compatibility with data already written.
 
 ### How to audit in 3 steps
 

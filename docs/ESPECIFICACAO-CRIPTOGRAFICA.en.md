@@ -4,7 +4,7 @@ Version of 2026-12-01.
 
 This text describes how Felku Cloud encrypts files and metadata. Where a claim could not be confirmed in code it says "not verified" and the item goes into section 12. This repository publishes only the TypeScript core (`src/`), the independent reference (`reference/`) and the vectors (`vectors/`); the native app code (iOS and Android) and the server code are not part of it, and references to them describe behavior, without links. The Portuguese version (`ESPECIFICACAO-CRIPTOGRAFICA.pt.md`) is the reference; keep them in sync.
 
-Abbreviations: `ref` = `reference/referencia.mjs`. A path such as `src/selo.ts` is in this repository. Protocol labels starting with `ytem/` are legacy names fixed in the format; changing them would break compatibility with files already written.
+Abbreviations: `ref` = `reference/referencia.mjs`. A path such as `src/selo.ts` is in this repository. The protocol's domain-separation labels (literal strings, such as `"<prefix>/v1/meta"`) are part of the format and fixed: changing them would break compatibility with files already written.
 
 ## 1. One sentence, with the limits
 

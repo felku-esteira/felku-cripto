@@ -4,7 +4,7 @@ Versão de 01/12/2026.
 
 Este texto descreve como o Felku Cloud cifra arquivos e metadados. Onde não foi possível confirmar uma afirmação no código, está escrito "não verificado" e o item entra na seção 12. Este repositório publica só o núcleo em TypeScript (`src/`), a referência independente (`reference/`) e os vetores (`vectors/`); o código nativo do aplicativo (iOS e Android) e o do servidor não fazem parte dele, e as referências a eles descrevem comportamento, sem link.
 
-Abreviações: `ref` = `reference/referencia.mjs`. Um caminho como `src/selo.ts` é deste repositório. Os rótulos de protocolo que começam com `ytem/` são nomes antigos fixados no formato; mudá-los quebraria a compatibilidade com arquivos já gravados.
+Abreviações: `ref` = `reference/referencia.mjs`. Um caminho como `src/selo.ts` é deste repositório. Os rótulos de domínio do protocolo (strings literais, como `"<prefixo>/v1/meta"`) fazem parte do formato e são fixos: mudá-los quebraria a compatibilidade com arquivos já gravados.
 
 ## 1. Em uma frase, com os limites
 
