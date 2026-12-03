@@ -1,4 +1,17 @@
-# felku-cripto
+<p align="center">
+  <img src="assets/felku-cloud.png" alt="Felku Cloud" width="96" height="96">
+</p>
+
+<h1 align="center">felku-cripto</h1>
+
+<p align="center">
+  Especificação, vetores de teste e implementação de referência da criptografia do Felku Cloud.<br>
+  Specification, test vectors and reference implementation of the Felku Cloud cryptography.
+</p>
+
+<p align="center">
+  <a href="LICENSE">Apache-2.0</a> · <a href="SECURITY.md">Segurança / Security</a> · <a href="docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md">Especificação</a> · <a href="docs/ESPECIFICACAO-CRIPTOGRAFICA.en.md">Specification</a>
+</p>
 
 [Português](#português) · [English](#english)
 
