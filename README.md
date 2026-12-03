@@ -35,6 +35,7 @@ Este repositório contém a especificação, os vetores e as implementações de
 |---|---|
 | `docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md`, `.en.md` | Especificação: formatos byte a byte, derivações, validações, versionamento, considerações de segurança |
 | `MODELO-DE-AMEACA.md` | Ativos, adversários, fronteiras de confiança e itens fora de escopo |
+| `docs/AGILIDADE-CRIPTOGRAFICA.pt.md`, `.en.md` | Agilidade criptográfica: o que é simétrico, onde há X25519 e ML-KEM, como trocar de algoritmo |
 | `src/selo.ts` | YTEC v2 (selo HPKE), sobre WebCrypto |
 | `src/chave-reserva.ts`, `src/metadados.ts` | Chave reserva e YTRK v1; metadados YTMD v1 |
 | `src/kem-hibrido.ts`, `src/ytec-v3.ts` | KEM híbrido X25519 + ML-KEM, YTPK, YTKE, YTEC v3 |
@@ -88,6 +89,7 @@ This repository contains the specification, the vectors and the reference implem
 |---|---|
 | `docs/ESPECIFICACAO-CRIPTOGRAFICA.en.md`, `.pt.md` | Specification: byte-level formats, derivations, validation, versioning, security considerations |
 | `MODELO-DE-AMEACA.md` | Assets, adversaries, trust boundaries and out-of-scope items (Portuguese) |
+| `docs/AGILIDADE-CRIPTOGRAFICA.en.md`, `.pt.md` | Cryptographic agility: what is symmetric, where X25519 and ML-KEM are used, how to change algorithms |
 | `src/selo.ts` | YTEC v2 (HPKE seal), on WebCrypto |
 | `src/chave-reserva.ts`, `src/metadados.ts` | Backup key and YTRK v1; YTMD v1 metadata |
 | `src/kem-hibrido.ts`, `src/ytec-v3.ts` | X25519 + ML-KEM hybrid KEM, YTPK, YTKE, YTEC v3 |
