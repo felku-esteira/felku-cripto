@@ -1,6 +1,6 @@
 # Felku Cloud: cryptographic specification
 
-Revision of 2026-12-02. This is a translation of `ESPECIFICACAO-CRIPTOGRAFICA.pt.md`; if they differ, the Portuguese version prevails.
+Revision of 2026-12-29. This is a translation of `ESPECIFICACAO-CRIPTOGRAFICA.pt.md`; if they differ, the Portuguese version prevails.
 
 ## 1. Scope
 
@@ -94,6 +94,8 @@ The other derivations that use the salt `"ytem/cripto/v1"` have labels with dist
 | 18-65 | `AEAD(k_bs, nonce, ytbs[0..6), mestra)`: 32 + 16 |
 
 `k_bs = HKDF(ikm = "ytem/blockstore/v1", "ytem/cripto/v1", "", 32)`. The key derives from a public label: YTBS provides version identification and integrity checking, and the copy's confidentiality comes from Block Store. The app enables the Block Store cloud copy only when `isEndToEndEncryptionAvailable()` returns true (Android 9 or later, with a screen lock); otherwise the copy serves only direct device-to-device transfer.
+
+The Block Store copy is not deleted when the account is deleted.
 
 ## 5. YTEC v1
 
@@ -399,7 +401,7 @@ Every binary format starts with a 4-byte magic followed by a version byte; meta 
 | YTEC v1 | apps (upload from the device) | apps, web |
 | YTMD v1 | apps | apps, web |
 | meta v1 | (earlier format) | apps, web |
-| YTEC v2, meta v2 | import server (HPKE seal on arrival) | apps |
+| YTEC v2, meta v2 | import server (HPKE seal on arrival) | apps, web |
 | YTRK v1 | apps | apps, web |
 | YTBS v1 | Android app | Android app |
 | YTPK v1, YTKE v1, YTEC v3 | `src/` | `src/` |
@@ -417,6 +419,8 @@ Every binary format starts with a 4-byte magic followed by a version byte; meta 
 | `origem` (`galeria` or `arquivos`), link request, `formato`, `cifrado`, presence of a thumbnail | server behavior |
 | For WhatsApp media: that the item belongs to a conversation, and in how many conversations the same media appears | server behavior |
 | IP address of connections | transport |
+| Account identifier, present in the path of every object in storage | server behavior |
+| During imports: the source provider | server behavior |
 | `pk_selo` and registration commitment | section 9.1 |
 | During imports: plaintext content during the import, and the file name at the provider | section 13.2 |
 
@@ -424,7 +428,7 @@ For encrypted items, the server rejects name, type, mime, dates, dimensions, dur
 
 ### 13.2 Imports
 
-Imports from Google Photos, Dropbox and OneDrive transit the import server, which writes YTEC v2 with the HPKE seal applied on arrival. The server downloads the file from the provider, generates `file_key`, seals it to `pk_selo` (section 9) and encrypts the content. To allow resuming multipart uploads, the server stores `file_key` encrypted under a key held by the server. That copy is deleted when the import completes, fails or is cancelled, and by a cleanup job after 7 days; while it exists, whoever controls the server key can decrypt the file. The providers' OAuth tokens are stored in the database, encrypted under the same server key.
+Imports from Google Photos, Google Drive, Dropbox and OneDrive transit the import server, which writes YTEC v2 with the HPKE seal applied on arrival. The server downloads the file from the provider, generates `file_key`, seals it to `pk_selo` (section 9) and encrypts the content. To allow resuming multipart uploads, the server stores `file_key` encrypted under a key held by the server. That copy is deleted when the import completes, fails or is cancelled, and by a cleanup job after 7 days; while it exists, whoever controls the server key can decrypt the file. The providers' OAuth tokens are stored in the database, encrypted under the same server key.
 
 In the default configuration, the server requires the seal public key to start an import and refuses requests without it (`selo-obrigatorio`).
 
@@ -438,7 +442,7 @@ In the default configuration, the server requires the seal public key to start a
 
 - An unlocked device under a third party's control; an iCloud account under a third party's control, since the master key is synchronized through iCloud Keychain.
 - Losing the device, the backup key and the 24 words together. There is no server-side recovery.
-- The approximate original size, revealed by the encrypted object size, and the access pattern (times, frequency, network).
+- The exact original size, computed from the encrypted object size (fixed header plus 16 bytes per 4 MiB block), and the access pattern (times, frequency, network).
 - Import content while it is processed on the server (section 13.2).
 - Sender authentication: the v2 seal and YTKE do not identify who sealed; an active server can produce imported items.
 - Metadata without `cab` (meta v1) is not bound to the object (section 6.2).

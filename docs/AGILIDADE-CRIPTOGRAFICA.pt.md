@@ -9,7 +9,8 @@ Este documento resume como os formatos do Felku Cloud podem trocar de algoritmo 
 ### O que não depende de reticulados nem de curvas elípticas
 
 - Arquivos e metadados são cifrados com AES-256-GCM sob chaves derivadas por HKDF-SHA256 de uma chave mestra de 32 bytes gerada no aparelho (seções 3 a 6).
-- Esses primitivos são simétricos. Um computador quântico reduz a margem da busca exaustiva em chaves de 256 bits (algoritmo de Grover); a margem restante continua acima de 128 bits.
+- Esses primitivos são simétricos. Um computador quântico reduz a margem da busca exaustiva em chaves de 256 bits (algoritmo de Grover); a margem restante fica em torno de 128 bits, que continua folgada.
+- A chave reserva tem 136 bits aleatórios. É simétrica, mas a folga contra um computador quântico é menor que a da mestra.
 - Todos os arquivos gravados pelos aplicativos usam o YTEC v1, que só tem componentes simétricos.
 
 ### Onde há criptografia assimétrica

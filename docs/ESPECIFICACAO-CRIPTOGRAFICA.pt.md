@@ -1,6 +1,6 @@
 # Felku Cloud: especificação criptográfica
 
-Revisão de 2026-12-02. A versão em inglês (`ESPECIFICACAO-CRIPTOGRAFICA.en.md`) é uma tradução; em caso de divergência, vale esta.
+Revisão de 2026-12-29. A versão em inglês (`ESPECIFICACAO-CRIPTOGRAFICA.en.md`) é uma tradução; em caso de divergência, vale esta.
 
 ## 1. Escopo
 
@@ -94,6 +94,8 @@ As demais derivações que usam o sal `"ytem/cripto/v1"` têm rótulos com prefi
 | 18-65 | `AEAD(k_bs, nonce, ytbs[0..6), mestra)`: 32 + 16 |
 
 `k_bs = HKDF(ikm = "ytem/blockstore/v1", "ytem/cripto/v1", "", 32)`. A chave deriva de um rótulo público: o YTBS fornece identificação de versão e verificação de integridade, e a confidencialidade da cópia vem do Block Store. O aplicativo habilita a cópia na nuvem do Block Store somente quando `isEndToEndEncryptionAvailable()` retorna verdadeiro (Android 9 ou posterior, com bloqueio de tela); nos demais casos, a cópia serve apenas à transferência direta entre aparelhos.
+
+A cópia no Block Store não é apagada quando a conta é excluída.
 
 ## 5. YTEC v1
 
@@ -399,7 +401,7 @@ Cada formato binário começa com uma magia de 4 bytes seguida de um byte de ver
 | YTEC v1 | aplicativos (envio do aparelho) | aplicativos, web |
 | YTMD v1 | aplicativos | aplicativos, web |
 | meta v1 | (formato anterior) | aplicativos, web |
-| YTEC v2, meta v2 | servidor de importação (selo HPKE na chegada) | aplicativos |
+| YTEC v2, meta v2 | servidor de importação (selo HPKE na chegada) | aplicativos, web |
 | YTRK v1 | aplicativos | aplicativos, web |
 | YTBS v1 | aplicativo Android | aplicativo Android |
 | YTPK v1, YTKE v1, YTEC v3 | `src/` | `src/` |
@@ -417,6 +419,8 @@ Cada formato binário começa com uma magia de 4 bytes seguida de um byte de ver
 | `origem` (`galeria` ou `arquivos`), pedido de vínculo, `formato`, `cifrado`, existência de miniatura | comportamento do servidor |
 | Em mídias do WhatsApp: que o item pertence a uma conversa e em quantas conversas a mesma mídia aparece | comportamento do servidor |
 | Endereço IP das conexões | transporte |
+| Identificador da conta, presente no caminho de cada objeto no armazenamento | comportamento do servidor |
+| Nas importações: o provedor de origem | comportamento do servidor |
 | `pk_selo` e compromisso de registro | seção 9.1 |
 | Nas importações: conteúdo em claro durante a importação e nome do arquivo no provedor | seção 13.2 |
 
@@ -424,7 +428,7 @@ Para itens cifrados, o servidor recusa nome, tipo, mime, datas, dimensões, dura
 
 ### 13.2 Importações
 
-Importações de Google Fotos, Dropbox e OneDrive transitam pelo servidor de importação, que grava YTEC v2 com o selo HPKE aplicado na chegada. O servidor baixa o arquivo do provedor, gera `chave_arquivo`, sela-a para `pk_selo` (seção 9) e cifra o conteúdo. Para permitir a retomada de envios em partes, o servidor guarda `chave_arquivo` cifrada com uma chave do próprio servidor. Essa cópia é apagada ao concluir, falhar ou cancelar a importação, e por uma rotina de limpeza após 7 dias; enquanto existe, quem controla a chave do servidor pode decifrar o arquivo. Os tokens OAuth dos provedores ficam no banco de dados, cifrados com a mesma chave do servidor.
+Importações de Google Fotos, Google Drive, Dropbox e OneDrive transitam pelo servidor de importação, que grava YTEC v2 com o selo HPKE aplicado na chegada. O servidor baixa o arquivo do provedor, gera `chave_arquivo`, sela-a para `pk_selo` (seção 9) e cifra o conteúdo. Para permitir a retomada de envios em partes, o servidor guarda `chave_arquivo` cifrada com uma chave do próprio servidor. Essa cópia é apagada ao concluir, falhar ou cancelar a importação, e por uma rotina de limpeza após 7 dias; enquanto existe, quem controla a chave do servidor pode decifrar o arquivo. Os tokens OAuth dos provedores ficam no banco de dados, cifrados com a mesma chave do servidor.
 
 Na configuração padrão, o servidor exige a chave pública de selo para iniciar uma importação e recusa o pedido sem ela (`selo-obrigatorio`).
 
@@ -438,7 +442,7 @@ Na configuração padrão, o servidor exige a chave pública de selo para inicia
 
 - Aparelho desbloqueado sob controle de terceiros; conta iCloud sob controle de terceiros, já que a mestra é sincronizada pelas Chaves do iCloud.
 - Perda simultânea do aparelho, da chave reserva e das 24 palavras. Não há recuperação pelo servidor.
-- Tamanho aproximado do original, revelado pelo tamanho do objeto cifrado, e padrão de acesso (horários, frequência, rede).
+- Tamanho exato do original, que se calcula a partir do tamanho do objeto cifrado (cabeçalho fixo mais 16 bytes por bloco de 4 MiB), e padrão de acesso (horários, frequência, rede).
 - Conteúdo das importações durante o processamento no servidor (seção 13.2).
 - Autenticação do remetente: o selo v2 e o YTKE não identificam quem selou; um servidor ativo pode produzir itens importados.
 - Metadados sem `cab` (meta v1) não são vinculados ao objeto (seção 6.2).
