@@ -9,7 +9,8 @@ This document summarizes how the Felku Cloud formats can change algorithms and w
 ### What does not depend on lattices or elliptic curves
 
 - Files and metadata are encrypted with AES-256-GCM under keys derived with HKDF-SHA256 from a 32-byte master key generated on the device (sections 3 to 6).
-- These primitives are symmetric. A quantum computer reduces the margin of exhaustive search on 256-bit keys (Grover's algorithm); the remaining margin stays above 128 bits.
+- These primitives are symmetric. A quantum computer reduces the margin of exhaustive search on 256-bit keys (Grover's algorithm); the remaining margin is around 128 bits, which is still ample.
+- The backup key has 136 random bits. It is symmetric, but its margin against a quantum computer is smaller than the master key's.
 - Every file written by the apps uses YTEC v1, which has only symmetric components.
 
 ### Where asymmetric cryptography is used

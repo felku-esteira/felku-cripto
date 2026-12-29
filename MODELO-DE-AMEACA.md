@@ -21,7 +21,7 @@ Aplica-se aos formatos de `docs/ESPECIFICACAO-CRIPTOGRAFICA.pt.md`. As referênc
 | Google Block Store (Android) | confiável; guarda a cópia YTBS da mestra | mestra (seção 4.3) |
 | Servidor e banco de dados | não confiável para confidencialidade do conteúdo enviado pelo aparelho | metadados da seção 13.1, embrulho YTRK, `pk_selo`; conteúdo em claro durante importações |
 | Armazenamento de objetos | não confiável | objetos cifrados e seus nomes |
-| Provedores de importação (Google Fotos, Dropbox, OneDrive) | fora do sistema | conteúdo em claro |
+| Provedores de importação (Google Fotos, Google Drive, Dropbox, OneDrive) | fora do sistema | conteúdo em claro |
 | Rede | não confiável; protegida por TLS, fora do escopo | endereço IP, horários, volumes |
 
 ## Adversários
